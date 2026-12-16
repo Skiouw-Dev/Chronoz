@@ -14,5 +14,5 @@ Télécharge `Chronoz-Setup.exe` dans la dernière [Release](../../releases/late
 
 ## Publier une nouvelle version
 1. Modifie le code, puis change le numéro dans `version.txt` (ex. `1.2.0`).
-2. Crée un tag `v1.2.0` et pousse-le : GitHub construit `Chronoz-Setup.exe` et publie la Release.
+2. Pousse sur `main` : GitHub construit `Chronoz-Setup.exe` et publie la Release `v1.2.0` tout seul.
 3. Chronoz propose la mise à jour au prochain lancement.

@@ -1,9 +1,10 @@
 name: Publier une version
 
-# Se déclenche quand on pousse un tag de version, par exemple : v1.2.0
+# Se déclenche quand le numéro de version.txt change sur main (ou à la main depuis l'onglet Actions)
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["version.txt", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -18,9 +19,7 @@ jobs:
       - name: Version
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}".TrimStart("v")
-          if ("${{ github.ref_type }}" -ne "tag") { $v = (Get-Content version.txt).Trim() }
-          Set-Content -Path version.txt -Value $v -NoNewline
+          $v = (Get-Content version.txt).Trim().TrimStart("v")
           "APPVER=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - uses: actions/setup-python@v5
@@ -49,6 +48,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APPVER }}
+          target_commitish: ${{ github.sha }}
           name: Chronoz ${{ env.APPVER }}
           files: Chronoz-Setup.exe
           generate_release_notes: true
