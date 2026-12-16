@@ -620,6 +620,10 @@ class Api:
                 w.destroy()
             except Exception:
                 pass
+        # Le fil de surveillance (watch) n'est pas un fil « démon » : sans ça le processus
+        # restait ouvert en arrière-plan après la fermeture des fenêtres.
+        import threading
+        threading.Timer(0.8, lambda: os._exit(0)).start()
 
     # --- mises à jour (GitHub Releases)
     def _check_update(self):
@@ -865,7 +869,13 @@ def run_webview():
     except Exception:
         pass
 
+    try:  # fermeture par la barre des tâches / Alt+F4 : on ferme tout (mini + icône de notification)
+        win.events.closed += lambda: api.close()
+    except Exception:
+        pass
+
     webview.start(api.watch, icon=os.path.join(RES_DIR, "chronoz.ico"))
+    os._exit(0)
 
 
 # ---------------------------------------------------------------- interface (secours, Tkinter)
