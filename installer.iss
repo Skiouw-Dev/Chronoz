@@ -6,7 +6,7 @@
 
 #define AppName "Chronoz"
 #ifndef AppVersion
-  #define AppVersion "1.2.2"
+  #define AppVersion "1.2.3"
 #endif
 #define AppExe "Chronoz.exe"
 #define AppUserModel "Skiouw.Chronoz"
@@ -27,7 +27,7 @@ SetupIconFile=chronoz.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
+CloseApplications=force
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
@@ -51,3 +51,34 @@ Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent
 Filename: "{app}\{#AppExe}"; Description: "Lancer {#AppName} maintenant (puis clic droit sur son icône > Épingler à la barre des tâches)"; Flags: nowait postinstall skipifsilent
 
 ; Tes runs et records (dans %LOCALAPPDATA%\Chronoz) sont conservés à la désinstallation.
+
+[Code]
+// Mise à jour lancée depuis Chronoz : on attend que Chronoz se soit fermé tout seul
+// avant d'installer (sinon l'installation s'annule car le fichier est encore utilisé).
+function ChronozRunning(): Boolean;
+var
+  Wmi, Svc, Procs: Variant;
+begin
+  Result := False;
+  try
+    Wmi := CreateOleObject('WbemScripting.SWbemLocator');
+    Svc := Wmi.ConnectServer('.', 'root\CIMV2');
+    Procs := Svc.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''{#AppExe}''');
+    Result := Procs.Count > 0;
+  except
+    Result := False;
+  end;
+end;
+
+function InitializeSetup(): Boolean;
+var
+  i: Integer;
+begin
+  i := 0;
+  while ChronozRunning() and (i < 40) do
+  begin
+    Sleep(250);
+    i := i + 1;
+  end;
+  Result := True;
+end;
