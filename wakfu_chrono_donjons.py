@@ -798,14 +798,18 @@ def _launch_outside_job(args):
     """
     import subprocess
     DETACHED, NEW_GROUP, BREAKAWAY = 0x00000008, 0x00000200, 0x01000000
+    # Environnement « propre » : sans ça, le Chronoz relancé après l'installation hérite des variables
+    # PyInstaller de l'ancien et cherche python312.dll dans son dossier _MEI… déjà supprimé.
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("_PYI_", "_MEI"))}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     try:
-        subprocess.Popen(args, close_fds=True, creationflags=DETACHED | NEW_GROUP | BREAKAWAY)
+        subprocess.Popen(args, close_fds=True, env=env, creationflags=DETACHED | NEW_GROUP | BREAKAWAY)
         return
     except OSError:
         pass  # le job interdit d'en sortir : on passe par WMI (processus créé par Windows, hors du job)
     cmdline = subprocess.list2cmdline(args).replace("'", "''")
     ps = f"Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{CommandLine='{cmdline}'}} | Out-Null"
-    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], env=env,
                    creationflags=0x08000000, timeout=30, check=True)  # CREATE_NO_WINDOW
 
 

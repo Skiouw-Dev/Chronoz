@@ -177,6 +177,7 @@ body.neon #s1{color:var(--good)}
   <span class="lbl" style="margin-top:10px">MISES À JOUR</span>
   <div class="opt-row"><span id="ver">Version</span><button class="mini-btn" onclick="checkUpd()">Vérifier</button></div>
   <span id="updstat" style="font-size:11px;color:var(--dim)"></span>
+  <button class="th" id="optupd" style="display:none;margin-top:6px;justify-content:center;background:var(--accent);color:var(--bg);font-weight:700" onclick="doUpdate()">Installer</button>
   <span class="lbl" style="margin-top:10px">FENÊTRE</span>
   <label class="opt-row"><span>Toujours au premier plan</span><input type="checkbox" id="ontop" checked onchange="pywebview.api.set_on_top(this.checked)"></label>
 </div>
@@ -301,12 +302,19 @@ function drawList(){
   }
 }
 
-function showUpd(){const u=S&&S.update;$('upd').style.display=u?'flex':'none';if(u)$('updtxt').textContent='Mise à jour '+u.version+' disponible';
+function showUpd(){const u=S&&S.update;$('upd').style.display=(u&&$('opts').style.display!=='block')?'flex':'none';
+  $('optupd').style.display=u?'flex':'none';
+  if(u){$('updtxt').textContent='Mise à jour '+u.version+' disponible';if(!updBusy)$('optupd').textContent='Installer la '+u.version}
   if(S)$('ver').textContent='Version '+S.version}
+let updBusy=false;
 async function checkUpd(){$('updstat').textContent='Recherche…';const r=await pywebview.api.check_update_now();
+  if(r.update&&S)S.update=r.update;showUpd();
   $('updstat').textContent=!r.ok?'Impossible de joindre GitHub.':(r.update?'Nouvelle version '+r.update.version+' disponible.':'Tu as la dernière version.')}
-async function doUpdate(){$('updbtn').disabled=true;$('updbtn').textContent='Téléchargement…';const r=await pywebview.api.install_update();
-  if(!r.ok){$('updbtn').disabled=false;$('updbtn').textContent='Réessayer';$('updtxt').textContent='Échec : '+r.error}}
+async function doUpdate(){updBusy=true;for(const b of [$('updbtn'),$('optupd')]){b.disabled=true;b.textContent='Téléchargement…'}
+  const r=await pywebview.api.install_update();
+  if(!r.ok){updBusy=false;for(const b of [$('updbtn'),$('optupd')]){b.disabled=false;b.textContent='Réessayer'}
+    $('updtxt').textContent='Échec : '+r.error;$('updstat').textContent='Échec : '+r.error}
+  else{$('updstat').textContent='Installation… Chronoz va redémarrer.'}}
 async function loop(){
   try{S=await pywebview.api.state();drawLive();showUpd();
     const sig=S.dungeons.map(d=>d.runs).join(',');

@@ -6,7 +6,7 @@
 
 #define AppName "Chronoz"
 #ifndef AppVersion
-  #define AppVersion "1.2.5"
+  #define AppVersion "1.2.6"
 #endif
 #define AppExe "Chronoz.exe"
 #define AppUserModel "Skiouw.Chronoz"
@@ -47,7 +47,7 @@ Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "
 
 [Run]
 ; Après une mise à jour silencieuse (lancée depuis Chronoz), on relance l'application
-Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent
+Filename: "{cmd}"; Parameters: "/c set ""PYINSTALLER_RESET_ENVIRONMENT=1"" & set ""_PYI_APPLICATION_HOME_DIR="" & set ""_PYI_ARCHIVE_FILE="" & set ""_PYI_PARENT_PROCESS_LEVEL="" & set ""_MEIPASS2="" & start """" ""{app}\{#AppExe}"""; Flags: nowait runhidden; Check: WizardSilent
 Filename: "{app}\{#AppExe}"; Description: "Lancer {#AppName} maintenant (puis clic droit sur son icône > Épingler à la barre des tâches)"; Flags: nowait postinstall skipifsilent
 
 ; Tes runs et records (dans %LOCALAPPDATA%\Chronoz) sont conservés à la désinstallation.
