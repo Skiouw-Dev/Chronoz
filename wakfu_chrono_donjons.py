@@ -234,6 +234,15 @@ class Tracker:
         return (self._unique(self.appris["entrees"], self.signature)
                 or self._from_fight())
 
+    def probable(self):
+        """Entrée partagée par plusieurs mondes (ex. Astrub (0,0) → Mère Michou ou zaap) :
+        si un seul de ces mondes est un donjon, on l'affiche en attendant le 1er combat."""
+        if not self.cur or self.nation or self.cur.splits or self.breeds:
+            return None
+        d = self.appris["entrees"].get(self.signature) if self.signature else None
+        cands = [w for w in (d or {}) if w in self.donjons]
+        return cands[0] if len(cands) == 1 else None
+
     def _learn(self, table, key, world):
         if not key:
             return False
@@ -417,6 +426,7 @@ class Core:
         self.tracker = Tracker(self.donjons, load_json(APPRIS_FILE))
         self.tracker.load_history()
         self.follower = LogFollower(self.log_path, self.tracker)
+        self._learn_old_logs()
         self.follower.prime()
         self.last = {"name": None, "entry": None, "fail": None}
         self.tracker.on_run = lambda n, e: self.last.update(name=n, entry=e, fail=None)
@@ -432,11 +442,42 @@ class Core:
         avg = sum(r["combat"] for r in runs) / len(runs)
         return [fmt(best["combat"]), fmt(sob), f"{fmt(avg)} ({len(runs)} runs)"]
 
+    def _learn_old_logs(self):
+        """Apprend les entrées de donjon depuis les anciens logs (wakfu.log.1, .2…) une seule fois chacun."""
+        appris = self.tracker.appris
+        lus = appris.setdefault("_lus", {})
+        base = self.log_path
+        old = sorted(glob.glob(base + ".*"), key=lambda p: -os.path.getmtime(p))[::-1]  # du plus ancien au plus récent
+        changed = False
+        for path in old:
+            try:
+                st = os.stat(path)
+            except OSError:
+                continue
+            key = f"{st.st_size}|{int(st.st_mtime)}"
+            if lus.get(os.path.basename(path)) == key:
+                continue
+            tr = Tracker(self.donjons, appris, record=False)
+            ref = datetime.fromtimestamp(st.st_mtime)
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        tr.feed(line.rstrip("\r\n"), ref)
+            except OSError:
+                continue
+            lus[os.path.basename(path)] = key
+            changed = True
+        if changed:
+            save_json(APPRIS_FILE, appris)
+
     def live(self):
         t = self.tracker
         now = datetime.now()
         run = t.cur
         w = t.guess()
+        sure = w is not None
+        if w is None:
+            w = t.probable()
         meta = self.donjons.get(w) if w else None
         unknown = run is not None and w is None and not t.nation and bool(run.splits or run.fight_start)
         if meta and run:
@@ -458,7 +499,8 @@ class Core:
             color = "#ffffff" if nxt is None else ("#4ade80" if live <= nxt else "#f87171")
             return {"mode": "live", "delta": (live - nxt) if nxt is not None else None,
                     "progress": (live / best["combat"]) if best and best["combat"] > 0 else None,
-                    "name": name, "sub": f"Run n°{len(t.history.get(name, [])) + 1} · palier {meta.get('palier') or '?'} · {meta.get('type')}",
+                    "name": name, "sub": (f"Run n°{len(t.history.get(name, [])) + 1} · palier {meta.get('palier') or '?'} · {meta.get('type')}"
+                            + ("" if sure else " · à confirmer")),
                     "chrono": live, "color": color, "fighting": bool(run.fight_start),
                     "state": "EN COMBAT" if run.fight_start else "HORS COMBAT · CHRONO EN PAUSE",
                     "splits": rows, "stats": self._stats(name), "record_splits": rec}
