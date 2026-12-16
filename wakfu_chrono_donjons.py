@@ -619,11 +619,12 @@ class Api:
             req = urllib.request.Request(up["url"], headers={"User-Agent": "Chronoz"})
             with urllib.request.urlopen(req, timeout=120) as resp, open(dst, "wb") as f:
                 f.write(resp.read())
-            subprocess.Popen([dst, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
-                             close_fds=True, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+            _launch_outside_job([dst, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS",
+                                 "/LOG=" + os.path.join(tempfile.gettempdir(), "Chronoz-mise-a-jour.log")])
         except Exception as e:
             return {"ok": False, "error": str(e)}
-        self.close()
+        import threading
+        threading.Timer(1.5, self.close).start()
         return {"ok": True}
 
     # --- mini interface
@@ -741,6 +742,25 @@ class Api:
                 self._sync_mini()
             except Exception:
                 pass
+
+
+def _launch_outside_job(args):
+    """Lance l'installateur pour qu'il survive à la fermeture de Chronoz.
+
+    Le .exe (PyInstaller) place ses processus enfants dans un « job » Windows qui les tue
+    quand Chronoz se ferme : c'est ce qui interrompait la mise à jour. On sort donc du job.
+    """
+    import subprocess
+    DETACHED, NEW_GROUP, BREAKAWAY = 0x00000008, 0x00000200, 0x01000000
+    try:
+        subprocess.Popen(args, close_fds=True, creationflags=DETACHED | NEW_GROUP | BREAKAWAY)
+        return
+    except OSError:
+        pass  # le job interdit d'en sortir : on passe par WMI (processus créé par Windows, hors du job)
+    cmdline = subprocess.list2cmdline(args).replace("'", "''")
+    ps = f"Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{CommandLine='{cmdline}'}} | Out-Null"
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                   creationflags=0x08000000, timeout=30, check=True)  # CREATE_NO_WINDOW
 
 
 def _shape_form(form, opacity, size):
