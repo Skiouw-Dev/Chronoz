@@ -766,7 +766,7 @@ class Api:
         want = True
         if getattr(self, "_manual_hidden", False):
             want = False
-        elif r.get("mini_autohide", True):
+        elif r.get("mini_autohide", False):
             with self._lock:
                 mode = self._core.live().get("mode")
             want = mode in ("live", "done", "unknown")

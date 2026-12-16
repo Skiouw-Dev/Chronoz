@@ -314,7 +314,7 @@ async function loop(){
   }catch(e){$('foot').textContent='Erreur : '+e}
   setTimeout(loop,100)}
 window.addEventListener('pywebviewready',async()=>{
-  try{const s=await pywebview.api.settings();applyTheme(s.theme||'grimoire');$('ontop').checked=s.on_top!==false;$('mop').value=Math.round((s.mini_opacity||0.92)*100);$('mah').checked=s.mini_autohide!==false}catch(e){applyTheme('grimoire')}
+  try{const s=await pywebview.api.settings();applyTheme(s.theme||'grimoire');$('ontop').checked=s.on_top!==false;$('mop').value=Math.round((s.mini_opacity||0.92)*100);$('mah').checked=s.mini_autohide===true}catch(e){applyTheme('grimoire')}
   loop()});
 applyTheme('grimoire');
 </script>
