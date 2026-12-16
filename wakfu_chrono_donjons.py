@@ -95,9 +95,12 @@ def load_json(path):
 
 
 def save_json(path, data):
+    """Écriture atomique : un fichier à moitié écrit ne peut plus être lu (et effacer les réglages)."""
+    tmp = path + ".tmp"
     try:
-        with open(path, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, path)
     except OSError:
         pass
 
@@ -555,7 +558,8 @@ class Core:
                     "name": name, "sub": "Run terminé" + (f" · Stasis {st}" if st else "") + (" · ★ NOUVEAU RECORD" if e["record"] else ""),
                     "chrono": e["combat"], "color": "#facc15" if e["record"] else "#ffffff", "fighting": False,
                     "state": f"{len(e['splits'])} COMBATS · {fmt(e['total'])} AU TOTAL", "splits": rows,
-                    "stats": self._stats(name, st), "stasis": st}
+                    # le réglage affiché est celui du PROCHAIN run (sinon il revenait à la Stasis du run fini)
+                    "stats": self._stats(name, self.stasis(name)), "stasis": self.stasis(name)}
         if unknown:
             rows, cum = [], 0.0
             for i, s in enumerate(run.splits):
