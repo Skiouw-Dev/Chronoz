@@ -62,7 +62,7 @@ RE_NATION = re.compile(r"Update de la satisfaction du protecteur")
 RE_BREED = re.compile(r"breed : (\d+) \[[^\]]*\] isControlledByAI=true")
 
 RUNS_HEADER = ["Date", "Début", "Donjon", "Monde ID", "Palier", "Type",
-               "Temps combat", "Combat (s)", "Combats", "Temps total (s)", "Splits (s)", "Record"]
+               "Temps combat", "Combat (s)", "Combats", "Temps total (s)", "Splits (s)", "Record", "Stasis"]
 
 
 # ---------------------------------------------------------------- utilitaires
@@ -152,6 +152,19 @@ def migrate_runs():
         return
     with open(RUNS_CSV, encoding="utf-8-sig") as f:
         first = f.readline().strip()
+    if first == ";".join(RUNS_HEADER[:-1]):  # sans colonne Stasis : on l'ajoute (vide) sans rien perdre
+        try:
+            with open(RUNS_CSV, encoding="utf-8-sig") as f:
+                rows = list(csv.reader(f, delimiter=";"))
+            with open(RUNS_CSV, "w", newline="", encoding="utf-8-sig") as f:
+                w = csv.writer(f, delimiter=";")
+                w.writerow(RUNS_HEADER)
+                for r in rows[1:]:
+                    if r:
+                        w.writerow(r + [""])
+        except OSError:
+            pass
+        return
     if first != ";".join(RUNS_HEADER):
         dst = os.path.join(APP_DIR, "runs_ancienne_version.csv")
         try:
@@ -199,6 +212,7 @@ class Tracker:
         self.nation = False               # le monde actuel est une zone de nation
         self.history = {}                 # nom -> liste de dicts (runs)
         self.on_run = None
+        self.stasis_of = lambda name: None   # niveau de Stasis choisi par le joueur pour ce donjon
 
     @staticmethod
     def line_time(line, now):
@@ -342,21 +356,26 @@ class Tracker:
                 self.on_fail(meta["nom"], {"date": run.start, "combat": run.combat_time, "splits": list(run.splits),
                                            "total": run.dur_total, "why": why})
             return
-        best = self.best(meta["nom"])
+        st = self.stasis_of(meta["nom"])
+        best = self.best(meta["nom"], st)
         is_record = best is None or run.combat_time < best["combat"]
         entry = {"date": run.start, "world": run.world, "combat": run.combat_time,
-                 "splits": list(run.splits), "total": run.dur_total, "record": is_record}
+                 "splits": list(run.splits), "total": run.dur_total, "record": is_record, "stasis": st}
         self.history.setdefault(meta["nom"], []).append(entry)
         append_csv(RUNS_CSV, RUNS_HEADER,
                    [run.start.strftime("%Y-%m-%d"), run.start.strftime("%H:%M:%S"), meta["nom"], run.world,
                     meta.get("palier") or "", meta.get("type", ""), fmt(run.combat_time),
                     round(run.combat_time, 1), len(run.splits), int(run.dur_total),
-                    "|".join(f"{s:.1f}" for s in run.splits), "oui" if is_record else ""])
+                    "|".join(f"{s:.1f}" for s in run.splits), "oui" if is_record else "", st or ""])
         if self.on_run:
             self.on_run(meta["nom"], entry)
 
-    def best(self, name):
+    def runs(self, name, stasis="tous"):
         runs = self.history.get(name) or []
+        return runs if stasis == "tous" else [r for r in runs if r.get("stasis") == stasis]
+
+    def best(self, name, stasis="tous"):
+        runs = self.runs(name, stasis)
         return min(runs, key=lambda r: r["combat"]) if runs else None
 
     def load_history(self):
@@ -372,7 +391,8 @@ class Tracker:
                     self.history.setdefault(row["Donjon"], []).append({
                         "date": datetime.strptime(row["Date"] + " " + row["Début"], "%Y-%m-%d %H:%M:%S"),
                         "world": row["Monde ID"], "combat": float(row["Combat (s)"]), "splits": splits,
-                        "total": float(row["Temps total (s)"]), "record": row["Record"] == "oui"})
+                        "total": float(row["Temps total (s)"]), "record": row["Record"] == "oui",
+                        "stasis": int(row.get("Stasis") or 0) or None})
                 except (KeyError, ValueError):
                     continue
 
@@ -424,6 +444,7 @@ class Core:
         for k, v in load_json(DONJONS_PERSO_FILE).items():
             self.donjons[str(k)] = v if isinstance(v, dict) else {"nom": v, "palier": 0, "type": "Classique"}
         self.tracker = Tracker(self.donjons, load_json(APPRIS_FILE))
+        self.tracker.stasis_of = self.stasis
         self.tracker.load_history()
         self.follower = LogFollower(self.log_path, self.tracker)
         self._learn_old_logs()
@@ -432,11 +453,17 @@ class Core:
         self.tracker.on_run = lambda n, e: self.last.update(name=n, entry=e, fail=None)
         self.tracker.on_fail = lambda n, e: self.last.update(name=n, entry=None, fail=e)
 
-    def _stats(self, name):
-        runs = self.tracker.history.get(name) or []
+    def stasis(self, name):
+        try:
+            return max(1, min(10, int((load_json(REGLAGES_FILE).get("stasis") or {}).get(name, 1))))
+        except (TypeError, ValueError):
+            return 1
+
+    def _stats(self, name, stasis="tous"):
+        runs = self.tracker.runs(name, stasis)
         if not runs:
             return ["—", "—", "—"]
-        best = self.tracker.best(name)
+        best = self.tracker.best(name, stasis)
         n = max(len(r["splits"]) for r in runs)
         sob = sum(min(r["splits"][i] for r in runs if len(r["splits"]) > i) for i in range(n))
         avg = sum(r["combat"] for r in runs) / len(runs)
@@ -482,7 +509,8 @@ class Core:
         unknown = run is not None and w is None and not t.nation and bool(run.splits or run.fight_start)
         if meta and run:
             name = meta["nom"]
-            best = t.best(name)
+            st = self.stasis(name)
+            best = t.best(name, st)
             rec = best["splits"] if best else []
             rows, cum = [], 0.0
             for i, s in enumerate(run.splits):
@@ -503,7 +531,7 @@ class Core:
                             + ("" if sure else " · à confirmer")),
                     "chrono": live, "color": color, "fighting": bool(run.fight_start),
                     "state": "EN COMBAT" if run.fight_start else "HORS COMBAT · CHRONO EN PAUSE",
-                    "splits": rows, "stats": self._stats(name), "record_splits": rec}
+                    "splits": rows, "stats": self._stats(name, st), "record_splits": rec, "stasis": st}
         f = self.last.get("fail")
         if f and run and not run.splits and not run.fight_start:
             rows, cum = [], 0.0
@@ -520,13 +548,14 @@ class Core:
             for i, s in enumerate(e["splits"]):
                 cum += s
                 rows.append({"label": f"Combat {i + 1}", "delta": None, "cum": cum, "cur": False, "dur": s, "sdelta": None})
-            prev = [r for r in t.history.get(name, []) if r is not e]
+            st = e.get("stasis")
+            prev = [r for r in t.runs(name, st) if r is not e]
             pbest = min((r["combat"] for r in prev), default=None)
             return {"mode": "done", "delta": (e["combat"] - pbest) if pbest is not None else None, "progress": None,
-                    "name": name, "sub": "Run terminé" + (" · ★ NOUVEAU RECORD" if e["record"] else ""),
+                    "name": name, "sub": "Run terminé" + (f" · Stasis {st}" if st else "") + (" · ★ NOUVEAU RECORD" if e["record"] else ""),
                     "chrono": e["combat"], "color": "#facc15" if e["record"] else "#ffffff", "fighting": False,
                     "state": f"{len(e['splits'])} COMBATS · {fmt(e['total'])} AU TOTAL", "splits": rows,
-                    "stats": self._stats(name)}
+                    "stats": self._stats(name, st), "stasis": st}
         if unknown:
             rows, cum = [], 0.0
             for i, s in enumerate(run.splits):
@@ -597,6 +626,18 @@ class Api:
     def _save(self, **kw):
         r = load_json(REGLAGES_FILE)
         r.update(kw)
+        save_json(REGLAGES_FILE, r)
+
+    def set_stasis(self, name, value):
+        """Niveau de Stasis choisi pour un donjon (1 à 10), gardé pour les prochains passages."""
+        try:
+            v = max(1, min(10, int(value)))
+        except (TypeError, ValueError):
+            return
+        r = load_json(REGLAGES_FILE)
+        st = r.get("stasis") if isinstance(r.get("stasis"), dict) else {}
+        st[str(name)] = v
+        r["stasis"] = st
         save_json(REGLAGES_FILE, r)
 
     def set_theme(self, name):

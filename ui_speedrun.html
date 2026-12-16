@@ -144,6 +144,13 @@ body.neon #s1{color:var(--good)}
 #upd{position:absolute;left:6px;right:6px;bottom:6px;z-index:4;background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:6px 8px;font-size:12px;align-items:center;gap:8px}
 #upd span{flex:1}
 #upd button{background:var(--accent);color:var(--bg);border:0;border-radius:5px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.stasis{display:flex;align-items:center;gap:6px;margin:4px auto 2px;padding:2px 4px 2px 9px;border:1px solid #b18cff;border-radius:14px;background:rgba(177,140,255,.10);width:max-content;user-select:none}
+body.neon .stasis{margin-left:0}
+.stasis .sl{font-size:10px;letter-spacing:1.5px;color:#b18cff}
+.stasis button{width:18px;height:18px;border-radius:9px;border:0;background:rgba(177,140,255,.22);color:#d9c8ff;font-size:13px;line-height:18px;padding:0;cursor:pointer}
+.stasis button:hover{background:rgba(177,140,255,.4)}
+.stasis b{font-family:inherit;font-size:15px;color:#e2d4ff;width:18px;text-align:center}
+body.bonta .stasis b{color:#5b3fa8}body.bonta .stasis .sl{color:#6d4fc2}body.bonta .stasis button{color:#5b3fa8}
 </style>
 </head>
 <body class="grimoire">
@@ -190,9 +197,11 @@ body.neon #s1{color:var(--good)}
     <span class="kick" id="kick">DONJON ACTUEL</span>
     <h1 id="name">Hors donjon</h1>
     <span class="sub" id="sub">Entre dans un donjon pour lancer le chrono</span>
+    <div class="stasis" id="stasis" style="display:none" title="Niveau de Stasis choisi pour ce donjon (le jeu ne l'écrit pas dans ses logs). Molette ou − / +">
+      <span class="sl">STASIS</span><button onclick="stStep(-1)">−</button><b id="stv">1</b><button onclick="stStep(1)">+</button></div>
     <div class="big" id="bigc"><span class="m" id="cm">0:00</span><span class="s" id="cs">.0</span></div>
     <div class="prog"><div id="bar"></div></div>
-    <div class="rec"><span><span class="k">Record </span><b id="rec">—</b></span><span id="delta"></span></div>
+    <div class="rec"><span><span class="k" id="reck">Record </span><b id="rec">—</b></span><span id="delta"></span></div>
     <span class="state" id="state"></span>
   </div>
   <div class="sep"></div>
@@ -235,6 +244,9 @@ function setMF(k){drawMF(k);pywebview.api.set_mini_prefs(k,null,null)}
 
 function drawLive(){
   const L=S.live, neon=document.body.className=='neon';
+  const showSt=L.stasis!=null&&(L.mode==='live'||L.mode==='done');$('stasis').style.display=showSt?'flex':'none';
+  if(showSt&&!stBusy)$('stv').textContent=L.stasis;
+  $('reck').textContent=showSt?'Record Stasis '+(stBusy?$('stv').textContent:L.stasis)+' ':'Record ';
   $('name').textContent=L.name; $('sub').textContent=L.sub.replace('· Classique','· Classique 6 joueurs').replace('· 3 joueurs','· Trio 3 joueurs');
   const v=L.chrono; $('cm').textContent=fmt(v); $('cs').textContent='.'+Math.floor((v%1)*10);
   // couleur du chrono : neutre = couleur du thème, sinon vert/rouge
@@ -253,6 +265,11 @@ function drawLive(){
       :'<div class="empty" style="padding:4px 16px">Aucun combat pour l\'instant.</div>'}
 }
 
+let stBusy=0;
+function stStep(d){if(!S||!S.live||S.live.stasis==null)return;const v=Math.max(1,Math.min(10,(+$('stv').textContent||1)+d));
+  $('stv').textContent=v;S.live.stasis=v;stBusy=Date.now();pywebview.api.set_stasis(S.live.name,v).then(()=>setTimeout(()=>stBusy=0,600))}
+(function(){const f=()=>$('stasis').addEventListener('wheel',e=>{e.preventDefault();stStep(e.deltaY<0?1:-1)},{passive:false});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f()})();
 const TYPE_LABEL={'Classique':'Classique 6 joueurs','3 joueurs':'Trio 3 joueurs'};
 const tl=t=>TYPE_LABEL[t]||t;
 let nav=[], fwd=[]; // nav: [palier] -> [palier,type] -> [palier,type,nom] ; fwd: où la flèche → ramène
