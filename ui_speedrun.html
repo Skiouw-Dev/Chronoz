@@ -135,7 +135,9 @@ body.neon #s1{color:var(--good)}
 #thlist{margin-top:4px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 #thlist .grp{display:block;font-size:10px;letter-spacing:1.5px;color:var(--dim);padding:4px 8px 2px}
 .sw2{width:16px;height:12px;border-radius:3px;border:2px solid;flex:none}
-#opts{max-height:calc(100vh - 40px);overflow-y:auto}
+#opts{max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:none}
+#opts::-webkit-scrollbar{width:0;height:0;display:none}
+*::-webkit-scrollbar{width:6px;height:6px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}*::-webkit-scrollbar-button{display:none}
 #opts input{accent-color:var(--accent)}
 .mini-btn{background:none;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
 .mini-btn:hover{border-color:var(--accent)}
