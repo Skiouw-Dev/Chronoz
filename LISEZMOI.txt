@@ -1,0 +1,40 @@
+CHRONOZ
+=======
+
+VERSION .EXE (recommandée)
+Double-clic sur COMPILER.bat. Il fabrique :
+- Chronoz.exe : l'outil seul, se lance d'un double-clic, sans Python ;
+- Chronoz-Setup.exe : l'installateur (icône Bureau, menu Démarrer, démarrage avec Windows au choix).
+Tes données sont dans %LOCALAPPDATA%\Chronoz (reprises automatiquement depuis ce dossier).
+
+SANS .EXE
+Lancement : double-clic sur "Lancer Chronoz.bat" (Python 3 requis).
+Au premier lancement, le .bat installe pywebview (affichage de l'interface). Sans lui, une interface simplifiée s'affiche.
+L'outil lit seulement le fichier wakfu.log du jeu. Il ne touche ni au client ni à sa mémoire.
+
+ONGLET CHRONO
+- Le chrono ne tourne QUE pendant les combats du donjon. Hors combat, il est en pause.
+- Chaque combat compte comme une salle. L'écart avec ton record s'affiche à côté
+  (vert = en avance, rouge = en retard).
+- "Meilleur possible" = la somme de tes meilleurs temps de chaque combat.
+- Nom du donjon : l'outil apprend l'entrée de chaque donjon lors de ton premier passage.
+  Ensuite, le nom s'affiche dès l'entrée, ou au plus tard dès le premier combat.
+  La toute première fois, il s'affiche à la sortie.
+
+ONGLET DONJONS
+- Choisis un palier (20, 35 … 245), puis un type (Classique, 3 joueurs, Brèche, Boss Ultime…).
+- Clique sur un donjon pour voir ton record, ta moyenne et tes 5 derniers runs.
+- ★ = donjon déjà fait.
+
+FICHIERS
+- runs.csv : tous tes runs (s'ouvre dans Excel).
+- tous_les_mondes.csv : tous tes changements de monde, avec leur numéro.
+- entrees_apprises.json : ce que l'outil a appris pour reconnaître les donjons à l'entrée.
+
+UN DONJON N'EST PAS RECONNU ?
+Repère son "Monde ID" dans tous_les_mondes.csv, puis crée donjons_perso.json à côté du script :
+  {"1234": {"nom": "Mon donjon", "palier": 155, "type": "Classique"}}
+
+MAUVAIS FICHIER LOG ?
+La ligne grise en bas de l'onglet Chrono indique le fichier lu. Pour forcer un dossier,
+crée chemin_log.txt avec le chemin du dossier des logs.

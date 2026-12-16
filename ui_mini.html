@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Chronoz mini</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;800&family=Alegreya+Sans:wght@400;500;700&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+body.grimoire{--bg:#241a12;--panel:#2c2017;--line:#5a4424;--frame:#8a6a2c;--txt:#f1e6cf;--dim:#c9b48a;--accent:#e8c46a;--cur:#4a3620;--good:#b7e08a;--bad:#e58a6a;
+  --body:"Alegreya Sans","Segoe UI",sans-serif;--num:Cinzel,"Palatino Linotype",Georgia,serif}
+body.neon{--bg:#0c1018;--panel:#111a26;--line:#1f3346;--frame:#1f3346;--txt:#dbe7f3;--dim:#7f93a8;--accent:#3ee6ff;--cur:#16324a;--good:#7dffb2;--bad:#ff7aa0;
+  --body:Rajdhani,"Segoe UI",sans-serif;--num:"JetBrains Mono",Consolas,monospace}
+body.stasis{--bg:#150f26;--panel:#21183d;--line:#3a2d63;--frame:#5b47a3;--txt:#ece6ff;--dim:#a597d6;--accent:#b18cff;--cur:#2e2257;--good:#7ee8d6;--bad:#ff7aa8;
+  --body:Rajdhani,"Segoe UI",sans-serif;--num:"JetBrains Mono",Consolas,monospace}
+body.sufokia{--bg:#0b2730;--panel:#123a45;--line:#1f5563;--frame:#2f7c8a;--txt:#f4ead2;--dim:#9cc3c8;--accent:#4fd1c5;--cur:#174a56;--good:#9be38a;--bad:#ff9a7a;
+  --body:"Alegreya Sans","Segoe UI",sans-serif;--num:"Alegreya Sans","Segoe UI",sans-serif}
+body.brakmar{--bg:#1a0d0c;--panel:#2a1513;--line:#4d2420;--frame:#8a3a2c;--txt:#f6e2d6;--dim:#c99a88;--accent:#ff7a45;--cur:#3d1c18;--good:#c8e07a;--bad:#ff5a5a;
+  --body:"Alegreya Sans","Segoe UI",sans-serif;--num:Cinzel,"Palatino Linotype",Georgia,serif}
+body.bonta{--bg:#f5f1e6;--panel:#ffffff;--line:#d8cfb8;--frame:#b9ac8a;--txt:#2a2a35;--dim:#6b6656;--accent:#2f6fdb;--cur:#e2ebfb;--good:#1f8a4c;--bad:#c2410c;
+  --body:Inter,"Segoe UI",sans-serif;--num:Inter,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;overflow:hidden;user-select:none;cursor:move}
+body{background:var(--bg);color:var(--txt);font-family:var(--body)}
+#box{border:1px solid var(--frame);border-radius:8px;padding:5px 0 6px}
+.hd{padding:0 8px 4px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;height:18px;padding:0 8px;font-size:12px}
+.row.cur{background:var(--cur)}
+.row .l{color:var(--dim)}
+.row .r{display:flex;gap:8px;font-family:var(--num);font-variant-numeric:tabular-nums}
+.row .t{width:34px;text-align:right}
+.row.next{opacity:.45}
+.row.cur .t{color:var(--accent)}
+.g{color:var(--good)}.d{color:var(--bad)}.a{color:var(--accent)}
+.ft{display:flex;justify-content:space-between;align-items:baseline;padding:4px 8px 0;border-top:1px solid var(--line);margin-top:3px}
+.ft .dl{font-size:12px}
+.ft .c{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;color:var(--accent);line-height:1.1}
+.idle .c{color:var(--dim)}
+</style>
+</head>
+<body class="grimoire" title="Double-clic ou clic droit : revenir à la grande fenêtre">
+<div id="box">
+  <div class="hd" id="name">Hors donjon</div>
+  <div id="rows"></div>
+  <div class="ft"><span class="dl" id="dl"></span><span class="c" id="c">0:00</span></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function fmt(s){s=Math.max(0,s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
+function fd(d){return d==null?'':(d<0?'−':'+')+fmt(Math.abs(d))}
+const cls=d=>d==null?'':(d<=0?'g':'d');
+const SHORT=n=>n.replace(/^Donjon (des |de la |du |d')?/,'').replace(/ \(.*\)$/,'');
+const MAX=8; let lastH=0;
+async function loop(){
+  try{
+    const S=await pywebview.api.state(); const L=S.live, R=S.settings||{};
+    document.body.className=(R.theme||'grimoire')+(L.mode==='idle'?' idle':'');
+    $('name').textContent=L.mode==='idle'?'Hors donjon':SHORT(L.name);
+    const rows=L.splits.map((r,i)=>({n:i+1,t:r.dur,d:r.sdelta,cur:r.cur}));
+    // salles à venir (d'après ton record) en grisé
+    const rec=L.record_splits||[];
+    for(let i=rows.length;i<rec.length;i++) rows.push({n:i+1,t:rec[i],d:null,next:true});
+    const shown=rows.slice(Math.max(0,rows.length-MAX));
+    $('rows').innerHTML=shown.map(r=>`<div class="row${r.cur?' cur':''}${r.next?' next':''}"><span class="l">Salle ${r.n}</span><span class="r"><span class="${r.cur?'a':cls(r.d)}">${r.cur?'▶':(r.next?'':fd(r.d))}</span><span class="t">${fmt(r.t)}</span></span></div>`).join('');
+    $('dl').textContent=fd(L.delta); $('dl').className='dl '+cls(L.delta);
+    $('c').textContent=fmt(L.chrono);
+    const h=Math.ceil($('box').scrollHeight);
+    if(h!==lastH){lastH=h;pywebview.api.mini_height(h+1,window.devicePixelRatio||1)}
+  }catch(e){}
+  setTimeout(loop,150)}
+document.addEventListener('dblclick',()=>pywebview.api.exit_mini());
+document.addEventListener('contextmenu',e=>{e.preventDefault();pywebview.api.exit_mini()});
+window.addEventListener('pywebviewready',loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+name: Publier une version
+
+# Se déclenche quand on pousse un tag de version, par exemple : v1.2.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          if ("${{ github.ref_type }}" -ne "tag") { $v = (Get-Content version.txt).Trim() }
+          Set-Content -Path version.txt -Value $v -NoNewline
+          "APPVER=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dépendances
+        run: python -m pip install --upgrade pyinstaller pywebview
+
+      - name: Compilation de Chronoz.exe
+        run: >
+          python -m PyInstaller --noconfirm --onefile --noconsole --name Chronoz --icon chronoz.ico
+          --add-data "ui_speedrun.html;." --add-data "ui_mini.html;." --add-data "version.txt;."
+          --add-data "donjons.json;." --add-data "chronoz.ico;."
+          --collect-all webview --collect-all clr_loader --collect-all pythonnet --hidden-import clr
+          wakfu_chrono_donjons.py
+
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          Copy-Item dist\Chronoz.exe .
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$env:APPVER" installer.iss
+
+      - name: Publication
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APPVER }}
+          name: Chronoz ${{ env.APPVER }}
+          files: Chronoz-Setup.exe
+          generate_release_notes: true

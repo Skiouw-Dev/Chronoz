@@ -1,0 +1,11 @@
+build/
+dist/
+*.spec
+Chronoz.exe
+Chronoz-Setup.exe
+__pycache__/
+runs*.csv
+tous_les_mondes.csv
+entrees_apprises.json
+reglages.json
+log_utilise.txt
