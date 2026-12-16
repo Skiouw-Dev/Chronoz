@@ -2,612 +2,734 @@
 "312": {
 "nom": "Chez la Mère Michou",
 "palier": 20,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 3
 },
 "133": {
 "nom": "Pâturages des Bouftous",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "164": {
 "nom": "Pâturages des Bouftous",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "222": {
 "nom": "Pâturages des Bouftous",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "236": {
 "nom": "Pâturages des Bouftous",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1086": {
 "nom": "Pâturages des Bouftous",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "319": {
 "nom": "Le Tofulailler",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1087": {
 "nom": "Le Tofulailler",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "328": {
 "nom": "Larventura",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "902": {
 "nom": "Larventura",
 "palier": 20,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "1091": {
 "nom": "Donjon des Abraknes",
 "palier": 35,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "901": {
 "nom": "Le Caveau Relevé",
 "palier": 35,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "311": {
 "nom": "Piou Lahoupe",
 "palier": 35,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "493": {
 "nom": "Le Papaturage Royal",
 "palier": 50,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "268": {
 "nom": "Les Champs Pourchan",
 "palier": 50,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "910": {
 "nom": "Les Champs Pourchan",
 "palier": 50,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1369": {
 "nom": "Donjon Équipage du Poulpe",
 "palier": 50,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1372": {
 "nom": "Donjon Morts-Brûlés",
 "palier": 50,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1159": {
 "nom": "La Tour Minérale (50)",
 "palier": 50,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "712": {
 "nom": "L'Antre oubliée",
 "palier": 65,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "729": {
 "nom": "Donjon Bwork",
 "palier": 65,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "467": {
 "nom": "La Skouale Sèche",
 "palier": 65,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "466": {
 "nom": "Donjon Mollusky",
 "palier": 65,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "154": {
 "nom": "Tour des Miss Moches",
 "palier": 65,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1389": {
 "nom": "Tour des Miss Moches",
 "palier": 65,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "295": {
 "nom": "Kokokolantha",
 "palier": 65,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "496": {
 "nom": "Château des Cwabes",
 "palier": 65,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1371": {
 "nom": "Donjon Marteaux-Aigris",
 "palier": 65,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "955": {
 "nom": "Temple du Grand Orrok",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "153": {
 "nom": "La Corbeau-Cave",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "495": {
 "nom": "Truchière Abandonnée",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "234": {
 "nom": "Domaine du Petit Groin",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "165": {
 "nom": "Palais du Tsu",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "324": {
 "nom": "Donjon Mulou",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "1266": {
 "nom": "Donjon Mulou",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "1268": {
 "nom": "Donjon Arakne",
 "palier": 80,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "325": {
 "nom": "Sliptorium",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "965": {
 "nom": "Le Misolée",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "330": {
 "nom": "Château de Wagnar",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "692": {
 "nom": "Château de Wagnar",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "483": {
 "nom": "Académie Trool",
 "palier": 95,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "548": {
 "nom": "Le Hammamamoule",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1126": {
 "nom": "Caverne des Slekymoses",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "267": {
 "nom": "Scarrière Abandonnée",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "909": {
 "nom": "Scarrière Abandonnée",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "296": {
 "nom": "Nécropoil de Morbax",
 "palier": 95,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "704": {
 "nom": "Repaire des Super-Vilains",
 "palier": 110,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "549": {
 "nom": "L'Arène Dansante",
 "palier": 110,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "559": {
 "nom": "Donjon Gelée",
 "palier": 110,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "155": {
 "nom": "Repaire des Magik Riktus",
 "palier": 110,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "297": {
 "nom": "Repaire des Magik Riktus",
 "palier": 110,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "448": {
 "nom": "Chuchobase",
 "palier": 110,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "768": {
 "nom": "Chuchobase",
 "palier": 110,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "510": {
 "nom": "Le Pot d'Hagën Glass",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "515": {
 "nom": "Aile de l'Ambassadrice",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "516": {
 "nom": "La Tour Gelée",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "798": {
 "nom": "Donjon Cacterre",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "795": {
 "nom": "Fosse du Tourmenteur",
 "palier": 125,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "478": {
 "nom": "Caverne Smarrante",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1127": {
 "nom": "Caverne Smarrante",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "460": {
 "nom": "Donjon Flaqueux",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "266": {
 "nom": "La Pichine",
 "palier": 125,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "816": {
 "nom": "Sanctuaire de Mihmol",
 "palier": 140,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "806": {
 "nom": "Donjon Noirespore",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1128": {
 "nom": "Domaine de la Trouffe Salée",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "163": {
 "nom": "Domaine de la Trouffe Salée",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "202": {
 "nom": "Donjon Abraknyde",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "468": {
 "nom": "Donjon Abraknyde",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1394": {
 "nom": "Compost du grand Potofeu",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "587": {
 "nom": "Palais Lenald",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "590": {
 "nom": "Jawdin de la Weine",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1398": {
 "nom": "Jawdin de la Weine",
 "palier": 140,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1079": {
 "nom": "Le Vignoble Ignoble",
 "palier": 155,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "851": {
 "nom": "Donjon Srambad",
 "palier": 155,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1223": {
 "nom": "Blopéra (Blops Musicaux)",
 "palier": 155,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1254": {
 "nom": "Source du Mal",
 "palier": 155,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1395": {
 "nom": "Ruche-mère Sabléoptère",
 "palier": 155,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "599": {
 "nom": "Château du Wa Wabbit",
 "palier": 155,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1396": {
 "nom": "Laboratoire de Womewo",
 "palier": 155,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "916": {
 "nom": "Fabrique Méka",
 "palier": 170,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1129": {
 "nom": "Repaire de Kali",
 "palier": 170,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "301": {
 "nom": "Donjon Riktus Elite",
 "palier": 170,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "456": {
 "nom": "Le Lampionaute",
 "palier": 170,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "547": {
 "nom": "La Patapoutrerie",
 "palier": 170,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "963": {
 "nom": "La Patapoutrerie",
 "palier": 170,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1054": {
 "nom": "Donjon des Crocodailles",
 "palier": 185,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1006": {
 "nom": "Donjon des Kannivores",
 "palier": 185,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1007": {
 "nom": "Donjon des Kannibouls",
 "palier": 185,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1000": {
 "nom": "Donjon des Tropikes",
 "palier": 185,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1256": {
 "nom": "Cité Interdite",
 "palier": 185,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1270": {
 "nom": "Donjon Gerbouille",
 "palier": 185,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1130": {
 "nom": "Tanière des Blérox",
 "palier": 200,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1131": {
 "nom": "Volcan Or'Hodruin",
 "palier": 200,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1132": {
 "nom": "Sanctuaire des Dragoeufs",
 "palier": 200,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1133": {
 "nom": "La Crête Givrée",
 "palier": 200,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1201": {
 "nom": "La Tour Minérale (200)",
 "palier": 200,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1204": {
 "nom": "La Tour Minérale (200)",
 "palier": 200,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1255": {
 "nom": "Tombeau de Pandala",
 "palier": 200,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1257": {
 "nom": "Canyon des Fléopards",
 "palier": 200,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1271": {
 "nom": "Usine Hibourg",
 "palier": 200,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1294": {
 "nom": "La Tour Minérale (215)",
 "palier": 215,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1283": {
 "nom": "Donjon Toundrasoirs",
 "palier": 215,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1282": {
 "nom": "Donjon Crustargneux",
 "palier": 215,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1281": {
 "nom": "Donjon Cagnardeurs",
 "palier": 215,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1284": {
 "nom": "Donjon Vandaliénés",
 "palier": 215,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1296": {
 "nom": "Donjon Plantigardes",
 "palier": 215,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1300": {
 "nom": "Donjon Mansots",
 "palier": 215,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1301": {
 "nom": "Donjon Carapattes",
 "palier": 215,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1308": {
 "nom": "Donjon Phytomorphes",
 "palier": 230,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1313": {
 "nom": "Donjon Vidéants",
 "palier": 230,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1328": {
 "nom": "Donjon Démhorribles",
 "palier": 230,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1341": {
 "nom": "Donjon Ravageurs",
 "palier": 230,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1373": {
 "nom": "Donjon Steamers",
 "palier": 230,
-"type": "Classique"
+"type": "Classique",
+"salles": 4
 },
 "1370": {
 "nom": "Donjon Poisseux Abyssaux",
 "palier": 230,
-"type": "Classique"
+"type": "Classique",
+"salles": 3
 },
 "1403": {
 "nom": "Nécromonde",
 "palier": 230,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1405": {
 "nom": "Nécromonde",
 "palier": 230,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1429": {
 "nom": "Théâtre intemporel",
 "palier": 245,
-"type": "3 joueurs"
+"type": "3 joueurs",
+"salles": 1
 },
 "1418": {
 "nom": "Donjon Machines de Nox",
 "palier": 245,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1419": {
 "nom": "Donjon Clan de Bworkana",
 "palier": 245,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1422": {
 "nom": "Donjon Savanastraux",
 "palier": 245,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1415": {
 "nom": "Donjon Primassifs",
 "palier": 245,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1416": {
 "nom": "Donjon Férociraptors",
 "palier": 245,
-"type": "Classique"
+"type": "Classique",
+"salles": 2
 },
 "1314": {
 "nom": "Brèche de Tainéla",
@@ -662,62 +784,74 @@
 "358": {
 "nom": "Milkar le Meulou",
 "palier": 95,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "363": {
 "nom": "Corbeau Noir",
 "palier": 110,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "148": {
 "nom": "Corbeau Noir",
 "palier": 110,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "365": {
 "nom": "Magmog le Boufrog",
 "palier": 110,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "545": {
 "nom": "Dragon-Cochon",
 "palier": 125,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "1092": {
 "nom": "Nogord l'Ezarélé",
 "palier": 200,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "1093": {
 "nom": "Nogord l'Ezarélé",
 "palier": 200,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "1229": {
 "nom": "Ombrage",
 "palier": 200,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "1332": {
 "nom": "Rushu",
 "palier": 230,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "1391": {
 "nom": "Rushu",
 "palier": 230,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "1448": {
 "nom": "Nox",
 "palier": 245,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "360": {
 "nom": "Antre d'Excarnus",
 "palier": 0,
-"type": "Boss Ultime"
+"type": "Boss Ultime",
+"salles": 1
 },
 "987": {
 "nom": "Petit trou du Culte d'Ogrest",

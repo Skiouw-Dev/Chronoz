@@ -56,6 +56,7 @@ RE_LEAVE = re.compile(r"on quitte le monde (\d+)\s*$")
 RE_SESSION = re.compile(r"Chargement de la configuration depuis le fichier")
 RE_FIGHT_START = re.compile(r"CREATION DU COMBAT")
 RE_FIGHT_END = re.compile(r"NetInFight Removed")
+RE_XP = re.compile(r"\[Information \(combat\)\] .+ : \+[\d\s\u202f\xa0]+ points d'XP")  # présent seulement en cas de victoire
 RE_CENTER = re.compile(r"initialisé, centré sur \((-?\d+),(-?\d+)\)")
 RE_NATION = re.compile(r"Update de la satisfaction du protecteur")
 RE_BREED = re.compile(r"breed : (\d+) \[[^\]]*\] isControlledByAI=true")
@@ -169,6 +170,8 @@ class Run:
         self.name = name
         self.meta = meta or {}
         self.splits = []          # durée de chaque combat (s)
+        self.won = []             # victoire (True/False) de chaque combat
+        self.fight_won = False
         self.fight_start = None
         self.dur_total = 0.0
 
@@ -259,11 +262,16 @@ class Tracker:
                 t = self.line_time(line, now)
                 if t:
                     self.cur.fight_start = t
+                    self.cur.fight_won = False
+                return
+            if self.cur.fight_start and RE_XP.search(line):
+                self.cur.fight_won = True
                 return
             if RE_FIGHT_END.search(line) and self.cur.fight_start:
                 t = self.line_time(line, now)
                 if t:
                     self.cur.splits.append(max(0.0, (t - self.cur.fight_start).total_seconds()))
+                    self.cur.won.append(self.cur.fight_won)
                 self.cur.fight_start = None
                 return
         leave = RE_LEAVE.search(line)
@@ -274,8 +282,9 @@ class Tracker:
             return
         world = leave.group(1)
         if self.cur is not None:
-            if self.cur.fight_start:  # combat interrompu par un changement de monde
+            if self.cur.fight_start:  # combat interrompu par un changement de monde (défaite, abandon…)
                 self.cur.splits.append(max(0.0, (t - self.cur.fight_start).total_seconds()))
+                self.cur.won.append(False)
                 self.cur.fight_start = None
             self.cur.world = world
             self.cur.dur_total = (t - self.cur.start).total_seconds()
@@ -292,12 +301,37 @@ class Tracker:
         self.breeds = set()
         self.nation = False
 
+    def expected_fights(self, name, meta):
+        """Nombre de combats d'un donjon complet : salles connues, sinon le plus long run déjà enregistré."""
+        if meta.get("salles"):
+            return int(meta["salles"])
+        runs = self.history.get(name) or []
+        return max((len(r["splits"]) for r in runs), default=1)
+
+    def status(self, run, meta):
+        """None si le run est terminé à 100 % et gagné, sinon la raison."""
+        if not run.splits:
+            return "aucun combat"
+        if not all(run.won):
+            return "combat perdu ou abandonné"
+        need = self.expected_fights(meta["nom"], meta)
+        if len(run.splits) < need:
+            return f"donjon incomplet ({len(run.splits)}/{need} salles)"
+        return None
+
     def _finish(self, run):
         meta = self.donjons.get(run.world)
-        append_csv(MONDES_CSV, ["Date", "Entrée", "Monde ID", "Nom", "Durée (s)", "Combats", "Combat (s)"],
+        why = self.status(run, meta) if meta else None
+        append_csv(MONDES_CSV, ["Date", "Entrée", "Monde ID", "Nom", "Durée (s)", "Combats", "Combat (s)", "Statut"],
                    [run.start.strftime("%Y-%m-%d"), run.start.strftime("%H:%M:%S"), run.world,
-                    meta["nom"] if meta else "", int(run.dur_total), len(run.splits), round(run.combat_time, 1)])
+                    meta["nom"] if meta else "", int(run.dur_total), len(run.splits), round(run.combat_time, 1),
+                    ("non enregistré : " + why) if (meta and why) else ("enregistré" if meta else "")])
         if not meta or not run.splits:
+            return
+        if why:  # seuls les donjons terminés à 100 % et gagnés sont enregistrés
+            if self.on_fail:
+                self.on_fail(meta["nom"], {"date": run.start, "combat": run.combat_time, "splits": list(run.splits),
+                                           "total": run.dur_total, "why": why})
             return
         best = self.best(meta["nom"])
         is_record = best is None or run.combat_time < best["combat"]
@@ -319,10 +353,13 @@ class Tracker:
     def load_history(self):
         if not os.path.exists(RUNS_CSV):
             return
+        salles = {m["nom"]: m.get("salles") for m in self.donjons.values()}
         with open(RUNS_CSV, encoding="utf-8-sig") as f:
             for row in csv.DictReader(f, delimiter=";"):
                 try:
                     splits = [float(x) for x in row["Splits (s)"].split("|") if x]
+                    if salles.get(row["Donjon"]) and len(splits) < int(salles[row["Donjon"]]):
+                        continue  # ancien run incomplet : ignoré
                     self.history.setdefault(row["Donjon"], []).append({
                         "date": datetime.strptime(row["Date"] + " " + row["Début"], "%Y-%m-%d %H:%M:%S"),
                         "world": row["Monde ID"], "combat": float(row["Combat (s)"]), "splits": splits,
@@ -381,8 +418,9 @@ class Core:
         self.tracker.load_history()
         self.follower = LogFollower(self.log_path, self.tracker)
         self.follower.prime()
-        self.last = {"name": None, "entry": None}
-        self.tracker.on_run = lambda n, e: self.last.update(name=n, entry=e)
+        self.last = {"name": None, "entry": None, "fail": None}
+        self.tracker.on_run = lambda n, e: self.last.update(name=n, entry=e, fail=None)
+        self.tracker.on_fail = lambda n, e: self.last.update(name=n, entry=None, fail=e)
 
     def _stats(self, name):
         runs = self.tracker.history.get(name) or []
@@ -424,6 +462,16 @@ class Core:
                     "chrono": live, "color": color, "fighting": bool(run.fight_start),
                     "state": "EN COMBAT" if run.fight_start else "HORS COMBAT · CHRONO EN PAUSE",
                     "splits": rows, "stats": self._stats(name), "record_splits": rec}
+        f = self.last.get("fail")
+        if f and run and not run.splits and not run.fight_start:
+            rows, cum = [], 0.0
+            for i, s_ in enumerate(f["splits"]):
+                cum += s_
+                rows.append({"label": f"Combat {i + 1}", "delta": None, "cum": cum, "cur": False, "dur": s_, "sdelta": None})
+            return {"mode": "done", "delta": None, "progress": None, "name": self.last["name"],
+                    "sub": "Non enregistré : " + f["why"], "chrono": f["combat"], "color": "#404040", "fighting": False,
+                    "state": "SEULS LES DONJONS FINIS ET GAGNÉS COMPTENT", "splits": rows,
+                    "stats": self._stats(self.last["name"])}
         e = self.last["entry"]
         if e and run and not run.splits and not run.fight_start:
             name, rows, cum = self.last["name"], [], 0.0
