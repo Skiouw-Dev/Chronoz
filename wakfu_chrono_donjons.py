@@ -304,15 +304,9 @@ class Tracker:
                     return
                 t = self.line_time(line, now)
                 if t:
-                    self.cur.fight_start = t
-                    self.cur.placing = True
+                    self.cur.fight_start = t   # chrono lancé dès la création du combat (placement compris)
+                    self.cur.placing = False
                     self.cur.fight_won = False
-                return
-            if self.cur.placing and RE_FIGHT_GO.search(line):
-                t = self.line_time(line, now)
-                if t:
-                    self.cur.fight_start = t
-                self.cur.placing = False
                 return
             if self.cur.fight_start and RE_XP.search(line):
                 self.cur.fight_won = True
