@@ -233,18 +233,31 @@ class Tracker:
     def fight_keys(self):
         return [f"{self.prev_world}|{b}" for b in sorted(self.breeds)]
 
-    def _from_fight(self):
-        worlds = set()
-        for k in self.fight_keys():
-            d = self.appris["combats"].get(k)
-            if d:
-                worlds.update(d)
-        return next(iter(worlds)) if len(worlds) == 1 else None
+    @staticmethod
+    def _clean(key, d):
+        """Retire le monde de départ (X → X n'existe pas : c'était un doublon du 2e client Wakfu)."""
+        prev = key.split("|")[0] if key else None
+        return {w: n for w, n in (d or {}).items() if w != prev}
 
     @staticmethod
-    def _unique(table, key):
-        d = table.get(key) if key else None
-        return next(iter(d)) if d and len(d) == 1 else None
+    def _pick(d):
+        """Un seul monde, ou un monde ultra-majoritaire (≥ 95 %, au moins 3 passages)."""
+        if not d:
+            return None
+        if len(d) == 1:
+            return next(iter(d))
+        w, n = max(d.items(), key=lambda kv: kv[1])
+        return w if n >= 3 and n >= 0.95 * sum(d.values()) else None
+
+    def _from_fight(self):
+        tot = {}
+        for k in self.fight_keys():
+            for w, n in self._clean(k, self.appris["combats"].get(k)).items():
+                tot[w] = tot.get(w, 0) + n
+        return self._pick(tot)
+
+    def _unique(self, table, key):
+        return self._pick(self._clean(key, table.get(key) if key else None))
 
     def guess(self):
         """Monde actuel deviné dès l'entrée, sinon dès le 1er combat (appris lors des passages précédents)."""
@@ -258,12 +271,12 @@ class Tracker:
         si un seul de ces mondes est un donjon, on l'affiche en attendant le 1er combat."""
         if not self.cur or self.nation or self.cur.splits or self.breeds:
             return None
-        d = self.appris["entrees"].get(self.signature) if self.signature else None
-        cands = [w for w in (d or {}) if w in self.donjons]
+        d = self._clean(self.signature, self.appris["entrees"].get(self.signature) if self.signature else None)
+        cands = [w for w in d if w in self.donjons]
         return cands[0] if len(cands) == 1 else None
 
     def _learn(self, table, key, world):
-        if not key:
+        if not key or key.split("|")[0] == world:
             return False
         d = self.appris[table].setdefault(key, {})
         new = world not in d
@@ -319,6 +332,10 @@ class Tracker:
         if t is None:
             return
         world = leave.group(1)
+        # 2 clients Wakfu ouverts : chacun écrit « on quitte le monde X » ; le 2e est un doublon
+        if (self.cur is not None and world == self.prev_world and not self.cur.splits
+                and not self.cur.fight_start and (t - self.cur.start).total_seconds() < 20):
+            return
         if self.cur is not None:
             if self.cur.fight_start:  # combat interrompu par un changement de monde (défaite, abandon…)
                 self.cur.splits.append(max(0.0, (t - self.cur.fight_start).total_seconds()))

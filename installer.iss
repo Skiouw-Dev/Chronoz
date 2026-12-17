@@ -6,7 +6,7 @@
 
 #define AppName "Chronoz"
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.3.1"
 #endif
 #define AppExe "Chronoz.exe"
 #define AppUserModel "Skiouw.Chronoz"
