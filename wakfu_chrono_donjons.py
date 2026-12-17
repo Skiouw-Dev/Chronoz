@@ -56,7 +56,6 @@ RE_LEAVE = re.compile(r"on quitte le monde (\d+)\s*$")
 RE_SESSION = re.compile(r"Chargement de la configuration depuis le fichier")
 RE_FIGHT_START = re.compile(r"CREATION DU COMBAT")
 RE_FIGHT_END = re.compile(r"NetInFight Removed")
-PLACEMENT_MAX = 3.0  # secondes après la création du combat où le jeu lance son chrono (mesuré en jeu)
 RE_FIGHT_GO = re.compile(r"Unserializing effects for fighter")  # fin du placement : le vrai combat commence
 RE_XP = re.compile(r"\[Information \(combat\)\] .+ : \+[\d\s\u202f\xa0]+ points d'XP")  # présent seulement en cas de victoire
 RE_CENTER = re.compile(r"initialisé, centré sur \((-?\d+),(-?\d+)\)")
@@ -199,8 +198,7 @@ class Run:
         return sum(self.splits)
 
     def live_combat(self, now):
-        # pendant le placement, fight_start est dans le futur (création + 3 s) : max(0, …) fait la pause
-        extra = (now - self.fight_start).total_seconds() if self.fight_start else 0.0
+        extra = (now - self.fight_start).total_seconds() if self.fight_start and not self.placing else 0.0
         return self.combat_time + max(0.0, extra)
 
 
@@ -306,14 +304,13 @@ class Tracker:
                     return
                 t = self.line_time(line, now)
                 if t:
-                    # Le jeu compte le combat ~3 s après sa création, même si des joueurs rejoignent en retard
-                    self.cur.fight_start = t + timedelta(seconds=PLACEMENT_MAX)
+                    self.cur.fight_start = t
                     self.cur.placing = True
                     self.cur.fight_won = False
                 return
             if self.cur.placing and RE_FIGHT_GO.search(line):
                 t = self.line_time(line, now)
-                if t and t < self.cur.fight_start:  # placement fini plus tôt : on démarre tout de suite
+                if t:
                     self.cur.fight_start = t
                 self.cur.placing = False
                 return
@@ -566,7 +563,7 @@ class Core:
                     "name": name, "sub": (f"Run n°{len(t.history.get(name, [])) + 1} · palier {meta.get('palier') or '?'} · {meta.get('type')}"
                             + ("" if sure else " · à confirmer")),
                     "chrono": live, "color": color, "fighting": bool(run.fight_start),
-                    "state": ("PLACEMENT · CHRONO EN ATTENTE" if run.placing and now < run.fight_start else "EN COMBAT") if run.fight_start else "HORS COMBAT · CHRONO EN PAUSE",
+                    "state": ("PLACEMENT · CHRONO EN ATTENTE" if run.placing else "EN COMBAT") if run.fight_start else "HORS COMBAT · CHRONO EN PAUSE",
                     "splits": rows, "stats": self._stats(name, st), "record_splits": rec, "stasis": st}
         f = self.last.get("fail")
         if f and run and not run.splits and not run.fight_start:
