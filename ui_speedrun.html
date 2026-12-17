@@ -261,7 +261,7 @@ function drawLive(){
   const warn=S.status.startsWith('⚠'); $('foot').style.display=warn?'block':'none'; $('foot').textContent=warn?S.status.split(' — ')[0]:'';
   const key=JSON.stringify(L.splits);
   if(key!==lastSplitsKey){lastSplitsKey=key;
-    $('splits').innerHTML=L.splits.length?L.splits.slice(-6).map(r=>`<div class="row${r.cur?' cur':''}"><span>${esc(r.label)}</span><span class="r">${r.delta==null?'':`<span class="${r.delta<0?'g':'d'}">${fd(r.delta)}</span>`}<span class="t">${r.cum==null?'…':fmt(r.cum)}</span></span></div>`).join('')
+    $('splits').innerHTML=L.splits.length?L.splits.slice(-6).map(r=>`<div class="row${r.cur?' cur':''}"><span>${esc(r.label)}</span><span class="r">${r.sdelta==null||r.cur?'':`<span class="${r.sdelta<0?'g':'d'}">${fd(r.sdelta)}</span>`}<span class="t">${r.dur==null?'…':fmt(r.dur)}</span></span></div>`).join('')
       :'<div class="empty" style="padding:4px 16px">Aucun combat pour l\'instant.</div>'}
 }
 
