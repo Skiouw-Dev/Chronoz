@@ -151,6 +151,30 @@ body.neon .stasis{margin-left:0}
 .stasis button:hover{background:rgba(177,140,255,.4)}
 .stasis b{font-family:inherit;font-size:15px;color:#e2d4ff;width:18px;text-align:center}
 body.bonta .stasis b{color:#5b3fa8}body.bonta .stasis .sl{color:#6d4fc2}body.bonta .stasis button{color:#5b3fa8}
+.rowm{color:#4fd1c5;margin-left:4px}
+#loot{display:none;gap:6px;padding:4px 12px 0}
+#loot .bx{flex:1;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.3}
+#loot .bx b{display:block;font-size:10px;letter-spacing:1px}
+#loot .m{border:1px solid #4fd1c5;background:rgba(79,209,197,.08)}#loot .m b{color:#4fd1c5}
+#loot .s{border:1px solid #e7b84a;background:rgba(231,184,74,.08)}#loot .s b{color:#c9962a}
+body:not(.bonta) #loot .s b{color:#e7b84a}
+.su-tabs{display:flex;gap:4px;margin:8px 0 4px}
+.su-tabs button{flex:1;padding:4px 0;font-size:12px;font-weight:700;border-radius:6px;border:1px solid var(--line);background:none;color:var(--dim);cursor:pointer;font-family:inherit}
+.su-tabs button.on.m{background:#4fd1c5;border-color:#4fd1c5;color:#10201f}
+.su-tabs button.on.s{background:#e7b84a;border-color:#e7b84a;color:#2a1d05}
+.su-lbl{font-size:10px;letter-spacing:1px;color:var(--dim);margin:4px 0 2px}
+.su-in{width:100%;box-sizing:border-box;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-size:13px}
+.su-in.m{border-color:#4fd1c5}.su-in.s{border-color:#b18cff}
+.su-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}
+.su-grid>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.su-grid .k{font-size:9px;letter-spacing:1px;color:var(--dim)}
+.su-grid .v{font-weight:700;font-size:15px}
+.su-grid .x{font-size:10px;color:var(--dim)}
+.su-row{display:flex;justify-content:space-between;font-size:12.5px;padding:1px 0}
+.su-row .d{color:var(--dim);font-size:11px}
+.su-tog{display:flex;justify-content:space-between;align-items:center;margin:4px 0;font-size:12px}
+.su-tog label{display:flex;align-items:center;gap:6px;color:#b18cff;cursor:pointer}
+.su-note{font-size:10.5px;color:var(--dim);border:1px dashed var(--line);border-radius:6px;padding:3px 6px;margin-top:6px}
 </style>
 </head>
 <body class="grimoire">
@@ -183,6 +207,8 @@ body.bonta .stasis b{color:#5b3fa8}body.bonta .stasis .sl{color:#6d4fc2}body.bon
   <label class="opt-row"><span>Opacité</span><input type="range" id="mop" min="30" max="100" step="5" style="width:110px" oninput="pywebview.api.set_mini_prefs(null,this.value/100,null)"></label>
   <label class="opt-row"><span>Cacher hors donjon</span><input type="checkbox" id="mah" onchange="pywebview.api.set_mini_prefs(null,null,this.checked)"></label>
   <button class="th" style="margin-top:8px;justify-content:center" onclick="toggleOpts();pywebview.api.enter_mini()">Passer en mini</button>
+  <span class="lbl" style="margin-top:10px">SUIVI MIMICS / SUBLIMATIONS</span>
+  <label class="opt-row" title="Ta prospection : chaque point augmente de 1 % les chances d'obtenir des objets (bonus max 200 %)"><span>Prospection</span><input type="number" id="pp" min="0" max="999" style="width:64px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:2px 5px" onchange="pywebview.api.set_prospection(this.value)"></label>
   <span class="lbl" style="margin-top:10px">MISES À JOUR</span>
   <div class="opt-row"><span id="ver">Version</span><button class="mini-btn" onclick="checkUpd()">Vérifier</button></div>
   <span id="updstat" style="font-size:11px;color:var(--dim)"></span>
@@ -204,6 +230,7 @@ body.bonta .stasis b{color:#5b3fa8}body.bonta .stasis .sl{color:#6d4fc2}body.bon
     <div class="rec"><span><span class="k" id="reck">Record </span><b id="rec">—</b></span><span id="delta"></span></div>
     <span class="state" id="state"></span>
   </div>
+  <div id="loot"></div>
   <div class="sep"></div>
   <div class="sec">COMBATS (SALLES)</div>
   <div class="rows" id="splits"><div class="empty" style="padding:4px 16px">Aucun combat pour l'instant.</div></div>
@@ -215,12 +242,14 @@ body.bonta .stasis b{color:#5b3fa8}body.bonta .stasis .sl{color:#6d4fc2}body.bon
   <div class="foot" id="foot"></div>
 </div>
 
+<datalist id="sublist"></datalist>
 <div class="view" id="list" style="display:none">
   <div class="crumbs" id="crumbs"></div>
   <div class="dl" id="dl"></div>
 </div>
 
 <script>
+let lastLootKey='', suTab={};
 let S=null, cur='live', fPal=null, fTyp=null, sel=null, lastSplitsKey='', lastListSig='';
 const $=id=>document.getElementById(id);
 function fmt(s){s=Math.max(0,s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
@@ -259,9 +288,15 @@ function drawLive(){
   $('bar').style.background=L.progress!=null&&L.progress>1?'var(--bad)':'var(--accent)';
   $('s1').textContent=L.stats[0];$('s2').textContent=L.stats[1];$('s3').textContent=neon?L.stats[2].split(' (')[0]:L.stats[2];
   const warn=S.status.startsWith('⚠'); $('foot').style.display=warn?'block':'none'; $('foot').textContent=warn?S.status.split(' — ')[0]:'';
+  const ms=L.mode==='done'?(L.mimics||[]):[], ss=L.mode==='done'?(L.sublis||[]):[];
+  const lk=JSON.stringify([ms,ss]);
+  if(lk!==lastLootKey){lastLootKey=lk;
+    $('loot').style.display=(ms.length||ss.length)?'flex':'none';
+    $('loot').innerHTML=(ms.length?`<div class="bx m"><b>🎁 MIMIC${ms.length>1?'S':''} !</b>${ms.map(m=>esc(m.name)+' <span style="opacity:.7">(salle '+m.salle+')</span>').join('<br>')}</div>`:'')+
+      (ss.length?`<div class="bx s"><b>📜 SUBLIMATION${ss.length>1?'S':''} !</b>${[...new Set(ss.map(x=>x.name))].map(esc).join('<br>')}</div>`:'')}
   const key=JSON.stringify(L.splits);
   if(key!==lastSplitsKey){lastSplitsKey=key;
-    $('splits').innerHTML=L.splits.length?L.splits.slice(-6).map(r=>`<div class="row${r.cur?' cur':''}"><span>${esc(r.label)}</span><span class="r">${r.sdelta==null||r.cur?'':`<span class="${r.sdelta<0?'g':'d'}">${fd(r.sdelta)}</span>`}<span class="t">${r.dur==null?'…':fmt(r.dur)}</span></span></div>`).join('')
+    $('splits').innerHTML=L.splits.length?L.splits.slice(-6).map(r=>`<div class="row${r.cur?' cur':''}"><span>${esc(r.label)}${r.mimic?'<span class="rowm" title="Mimic">🎁</span>':''}</span><span class="r">${r.sdelta==null||r.cur?'':`<span class="${r.sdelta<0?'g':'d'}">${fd(r.sdelta)}</span>`}<span class="t">${r.dur==null?'…':fmt(r.dur)}</span></span></div>`).join('')
       :'<div class="empty" style="padding:4px 16px">Aucun combat pour l\'instant.</div>'}
 }
 
@@ -317,10 +352,36 @@ function drawList(){
     const d=D.find(x=>x.name===nav[2]);
     if(!d){$('dl').innerHTML='<div class="empty">Donjon introuvable.</div>';return}
     $('dl').innerHTML=`<div class="det"><h2>${esc(d.name)}</h2><div class="sub">Palier ${d.palier||'?'} · ${esc(tl(d.type))}${d.runs?` · ${d.runs} run(s)`:''}</div>`+
-     (d.runs?`<div class="runs"><div><span>Record</span><span>${fmt(d.best)}</span></div><div><span>Moyenne</span><span>${fmt(d.avg)}</span></div></div><div class="sep" style="margin:6px 0"></div><div class="sec" style="padding:2px 0 4px">DERNIERS RUNS</div><div class="runs">${d.last.map(r=>`<div><span>${esc(r.date)}</span><span>${r.n} combats</span><span>${fmt(r.t)}${r.rec?' <span class="star">★</span>':''}</span></div>`).join('')}</div>`:'<div class="empty" style="padding:4px 0">Pas encore de run.</div>')+'</div>';
+     (d.runs?`<div class="runs"><div><span>Record</span><span>${fmt(d.best)}</span></div><div><span>Moyenne</span><span>${fmt(d.avg)}</span></div></div><div class="sep" style="margin:6px 0"></div><div class="sec" style="padding:2px 0 4px">DERNIERS RUNS</div><div class="runs">${d.last.map(r=>`<div><span>${esc(r.date)}</span><span>${r.n} combats</span><span>${fmt(r.t)}${r.rec?' <span class="star">★</span>':''}</span></div>`).join('')}</div>`+suivi(d):'<div class="empty" style="padding:4px 0">Pas encore de run.</div>')+'</div>';
   }
 }
 
+const pct=x=>x==null?'—':(Math.round(x*1000)/10).toString().replace('.',',')+' %';
+function suivi(d){
+  const u=d.suivi;if(!u)return '';const t=suTab[d.name]||'m', N=JSON.stringify(d.name);
+  let h=`<div class="sep" style="margin:8px 0 0"></div><div class="su-tabs"><button class="m${t==='m'?' on':''}" onclick='suTab[${N}]="m";drawList()'>🎁 Mimics</button><button class="s${t==='s'?' on':''}" onclick='suTab[${N}]="s";drawList()'>📜 Sublimations</button></div>`;
+  if(t==='m'){const M=u.mimics;
+    h+=`<div class="su-lbl">SUBLIMATION VISÉE SUR LES MIMICS</div><input class="su-in m" list="sublist" placeholder="🔍 Rechercher une sublimation…" value="${esc(u.cfg.cible_mimic)}" onchange='setSu(${N},"cible_mimic",this.value)'>`;
+    h+=`<div class="su-grid"><div><div class="k">MIMICS VUS</div><div class="v" style="color:#4fd1c5">${M.total}</div><div class="x">${M.runs} run(s) sur ${u.runs}</div></div>`+
+       `<div><div class="k">OBTENUE</div><div class="v" style="color:#e7b84a">${u.cfg.cible_mimic?M.got+' fois':'—'}</div><div class="x">${u.cfg.cible_mimic?'sur '+M.total+' mimics':'choisis-la'}</div></div>`+
+       `<div><div class="k">DEPUIS</div><div class="v" style="color:var(--bad)">${M.since==null?'—':M.since+' mimic'+(M.since>1?'s':'')}</div><div class="x">${M.since_runs==null?'':M.since_runs+' runs'}</div></div></div>`;
+    if(M.types.length)h+='<div class="sec" style="padding:2px 0">PAR TYPE DE MIMIC</div>'+M.types.map(([n,c])=>`<div class="su-row"><span>${esc(n)}</span><span style="color:#4fd1c5">${c}</span></div>`).join('');
+    if(M.last.length)h+='<div class="sec" style="padding:4px 0 2px">DERNIERS MIMICS</div>'+M.last.map(m=>`<div class="su-row"><span>${esc(m.name)} · salle ${m.salle}</span><span class="d">${m.hit?'📜 ':''}${m.date} · run ${m.run}</span></div>`).join('');
+    h+='<div class="su-note">Mimics détectés tout seuls · tu choisis la sublimation chassée.</div>';
+  }else{const T=u.stele;
+    h+=`<div class="su-tog"><label><input type="checkbox" ${u.cfg.stele?'checked':''} onchange='setSu(${N},"stele",this.checked)'>◆ Stèle active</label><span class="d" style="color:var(--dim)">Prospection ${u.pp} (×${String(u.mult).replace('.',',')})</span></div>`;
+    h+=`<div class="su-lbl">SUBLIMATION CHOISIE SUR LA STÈLE</div><input class="su-in s" list="sublist" placeholder="🔍 Rechercher une sublimation…" value="${esc(u.cfg.cible_stele)}" onchange='setSu(${N},"cible_stele",this.value)'>`;
+    h+=`<div class="su-grid"><div><div class="k">OBTENUE</div><div class="v" style="color:#e7b84a">${u.cfg.cible_stele?(T.hits+T.no_hits)+' fois':'—'}</div></div>`+
+       `<div><div class="k">AVEC STÈLE</div><div class="v" style="color:#b18cff">${T.hits} / ${T.runs}</div><div class="x">${pct(T.obs)}</div></div>`+
+       `<div><div class="k">SANS STÈLE</div><div class="v">${T.no_hits} / ${T.no_runs}</div></div></div>`;
+    if(T.base!=null)h+=`<div class="su-row"><span>Taux de base (sans prospection)</span><span style="color:#b18cff">${pct(T.base)}</span></div>`;
+    if(u.sublis.length)h+='<div class="sec" style="padding:4px 0 2px">DERNIÈRES SUBLIMATIONS</div>'+u.sublis.map(x=>`<div class="su-row"><span>📜 ${esc(x.name)}</span><span class="d">${x.stele?'stèle · ':''}${x.date} · run ${x.run}</span></div>`).join('');
+    h+='<div class="su-note">La stèle se coche toute seule pour un run si sa sublimation tombe sur le boss.</div>';
+  }
+  return h}
+async function setSu(name,key,val){await pywebview.api.set_suivi(name,key,val);S=await pywebview.api.state();drawList()}
+async function loadSublis(){try{const l=await pywebview.api.sublis();if(!l.length){setTimeout(loadSublis,15000);return}
+  $('sublist').innerHTML=l.map(n=>`<option value="${esc(n)}">`).join('')}catch(e){}}
 function showUpd(){const u=S&&S.update;$('upd').style.display=(u&&$('opts').style.display!=='block')?'flex':'none';
   $('optupd').style.display=u?'flex':'none';
   if(u){$('updtxt').textContent='Mise à jour '+u.version+' disponible';if(!updBusy)$('optupd').textContent='Installer la '+u.version}
@@ -341,7 +402,8 @@ async function loop(){
   }catch(e){$('foot').textContent='Erreur : '+e}
   setTimeout(loop,100)}
 window.addEventListener('pywebviewready',async()=>{
-  try{const s=await pywebview.api.settings();applyTheme(s.theme||'grimoire');$('ontop').checked=s.on_top!==false;$('mop').value=Math.round((s.mini_opacity||0.92)*100);$('mah').checked=s.mini_autohide===true}catch(e){applyTheme('grimoire')}
+  try{const s=await pywebview.api.settings();applyTheme(s.theme||'grimoire');$('ontop').checked=s.on_top!==false;$('mop').value=Math.round((s.mini_opacity||0.92)*100);$('mah').checked=s.mini_autohide===true;$('pp').value=s.prospection||0}catch(e){applyTheme('grimoire')}
+  loadSublis();
   loop()});
 applyTheme('grimoire');
 </script>

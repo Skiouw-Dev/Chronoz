@@ -54,12 +54,12 @@ async function loop(){
     const S=await pywebview.api.state(); const L=S.live, R=S.settings||{};
     document.body.className=(R.theme||'grimoire')+(L.mode==='idle'?' idle':'');
     $('name').textContent=L.mode==='idle'?'Hors donjon':SHORT(L.name);
-    const rows=L.splits.map((r,i)=>({n:i+1,t:r.dur,d:r.sdelta,cur:r.cur}));
+    const rows=L.splits.map((r,i)=>({n:i+1,t:r.dur,d:r.sdelta,cur:r.cur,mi:r.mimic}));
     // salles à venir (d'après ton record) en grisé
     const rec=L.record_splits||[];
     for(let i=rows.length;i<rec.length;i++) rows.push({n:i+1,t:rec[i],d:null,next:true});
     const shown=rows.slice(Math.max(0,rows.length-MAX));
-    $('rows').innerHTML=shown.map(r=>`<div class="row${r.cur?' cur':''}${r.next?' next':''}"><span class="l">Salle ${r.n}</span><span class="r"><span class="${r.cur?'a':cls(r.d)}">${r.cur?'▶':(r.next?'':fd(r.d))}</span><span class="t">${fmt(r.t)}</span></span></div>`).join('');
+    $('rows').innerHTML=shown.map(r=>`<div class="row${r.cur?' cur':''}${r.next?' next':''}"><span class="l">Salle ${r.n}${r.mi?' 🎁':''}</span><span class="r"><span class="${r.cur?'a':cls(r.d)}">${r.cur?'▶':(r.next?'':fd(r.d))}</span><span class="t">${fmt(r.t)}</span></span></div>`).join('');
     $('dl').textContent=fd(L.delta); $('dl').className='dl '+cls(L.delta);
     $('c').textContent=fmt(L.chrono);
     const h=Math.ceil($('box').scrollHeight);

@@ -31,6 +31,7 @@ APPRIS_FILE = os.path.join(APP_DIR, "entrees_apprises.json")
 RUNS_CSV = os.path.join(APP_DIR, "runs.csv")
 REGLAGES_FILE = os.path.join(APP_DIR, "reglages.json")
 MONDES_CSV = os.path.join(APP_DIR, "tous_les_mondes.csv")
+SUBLI_FILE = os.path.join(APP_DIR, "sublimations.json")   # catalogue (gamedata publique Ankama), mis à jour au démarrage
 
 GITHUB_REPO = "Skiouw-Dev/Chronoz"
 try:
@@ -60,10 +61,62 @@ RE_FIGHT_GO = re.compile(r"Unserializing effects for fighter")  # fin du placeme
 RE_XP = re.compile(r"\[Information \(combat\)\] .+ : \+[\d\s\u202f\xa0]+ points d'XP")  # présent seulement en cas de victoire
 RE_CENTER = re.compile(r"initialisé, centré sur \((-?\d+),(-?\d+)\)")
 RE_NATION = re.compile(r"Update de la satisfaction du protecteur")
+RE_FIGHTER = re.compile(r"fightId=\d+ (.+?) breed : \d+ \[(-?\d+)\] isControlledByAI=true")
+RE_LOOT = re.compile(r"Vous avez ramassé (\d+)x (.+?)\s*\.?\s*$")
+RE_ROMAN = re.compile(r"\s+(I|II|III|IV|V|VI)$")
+
+
+def subli_base(name):
+    """« Influence lente II » -> « Influence lente » (toutes les raretés d'une même sublimation)."""
+    return RE_ROMAN.sub("", (name or "").strip())
+
+
+_SUBLIS = None
+
+
+def sublis_names():
+    global _SUBLIS
+    if _SUBLIS is None:
+        d = load_json(SUBLI_FILE)
+        _SUBLIS = set(d.get("noms") or [])
+    return _SUBLIS
+
+
+def is_subli(name):
+    names = sublis_names()
+    if names:
+        return name in names
+    return False
+
+
+def update_sublis():
+    """Télécharge la liste des sublimations (objets de type 812) depuis les données publiques d'Ankama."""
+    global _SUBLIS
+    import urllib.request
+    hdr = {"User-Agent": "Chronoz"}
+    base = "https://wakfu.cdn.ankama.com/gamedata/"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base + "config.json", headers=hdr), timeout=20) as r:
+            ver = json.loads(r.read().decode("utf-8")).get("version")
+        if not ver or load_json(SUBLI_FILE).get("version") == ver:
+            return
+        with urllib.request.urlopen(urllib.request.Request(base + ver + "/items.json", headers=hdr), timeout=180) as r:
+            items = json.loads(r.read().decode("utf-8"))
+        noms = sorted({(it.get("title") or {}).get("fr", "").strip() for it in items
+                       if ((it.get("definition") or {}).get("item") or {}).get("baseParameters", {}).get("itemTypeId") == 812}
+                      - {""})
+        if noms:
+            save_json(SUBLI_FILE, {"version": ver, "noms": noms})
+            _SUBLIS = set(noms)
+    except Exception:
+        pass
+
+
 RE_BREED = re.compile(r"breed : (\d+) \[[^\]]*\] isControlledByAI=true")
 
 RUNS_HEADER = ["Date", "Début", "Donjon", "Monde ID", "Palier", "Type",
-               "Temps combat", "Combat (s)", "Combats", "Temps total (s)", "Splits (s)", "Record", "Stasis"]
+               "Temps combat", "Combat (s)", "Combats", "Temps total (s)", "Splits (s)", "Record", "Stasis",
+               "Mimics", "Sublimations", "Stèle", "Prospection"]
 
 
 # ---------------------------------------------------------------- utilitaires
@@ -151,32 +204,36 @@ def import_old_data():
 
 
 def migrate_runs():
-    """Ancien format de runs.csv -> renommé, on repart propre."""
+    """Ancien runs.csv : colonnes ajoutées en fin -> complétées (vides) ; format inconnu -> renommé."""
     if not os.path.exists(RUNS_CSV):
         return
     with open(RUNS_CSV, encoding="utf-8-sig") as f:
-        first = f.readline().strip()
-    if first == ";".join(RUNS_HEADER[:-1]):  # sans colonne Stasis : on l'ajoute (vide) sans rien perdre
+        cols = f.readline().strip().split(";")
+    if cols == RUNS_HEADER:
+        return
+    if len(cols) < len(RUNS_HEADER) and RUNS_HEADER[:len(cols)] == cols:
         try:
             with open(RUNS_CSV, encoding="utf-8-sig") as f:
                 rows = list(csv.reader(f, delimiter=";"))
-            with open(RUNS_CSV, "w", newline="", encoding="utf-8-sig") as f:
+            pad = len(RUNS_HEADER) - len(cols)
+            tmp = RUNS_CSV + ".tmp"
+            with open(tmp, "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.writer(f, delimiter=";")
                 w.writerow(RUNS_HEADER)
                 for r in rows[1:]:
                     if r:
-                        w.writerow(r + [""])
+                        w.writerow(r + [""] * pad)
+            os.replace(tmp, RUNS_CSV)
         except OSError:
             pass
         return
-    if first != ";".join(RUNS_HEADER):
-        dst = os.path.join(APP_DIR, "runs_ancienne_version.csv")
-        try:
-            if os.path.exists(dst):
-                os.remove(dst)
-            os.rename(RUNS_CSV, dst)
-        except OSError:
-            pass
+    dst = os.path.join(APP_DIR, "runs_ancienne_version.csv")
+    try:
+        if os.path.exists(dst):
+            os.remove(dst)
+        os.rename(RUNS_CSV, dst)
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------- logique
@@ -192,6 +249,12 @@ class Run:
         self.fight_start = None
         self.placing = False      # phase de placement : le chrono ne tourne pas
         self.dur_total = 0.0
+        self.mimics = []          # [{"name", "salle"}]
+        self.sublis = []          # [{"name", "salle"}]
+        self._mimic_ids = set()   # 2 clients Wakfu : le même mimic est écrit deux fois
+
+    def salle(self):
+        return len(self.splits) + (1 if self.fight_start else 0) or 1
 
     @property
     def combat_time(self):
@@ -218,6 +281,8 @@ class Tracker:
         self.history = {}                 # nom -> liste de dicts (runs)
         self.on_run = None
         self.stasis_of = lambda name: None   # niveau de Stasis choisi par le joueur pour ce donjon
+        self.suivi_of = lambda name: {}       # stèle / sublimations visées (réglages du joueur)
+        self.prospection_of = lambda: 0
 
     @staticmethod
     def line_time(line, now):
@@ -298,6 +363,15 @@ class Tracker:
                 b = RE_BREED.search(line)
                 if b:
                     self.breeds.add(b.group(1))
+            if "isControlledByAI=true" in line and "Mimic" in line:
+                m = RE_FIGHTER.search(line)
+                if m and m.group(1).startswith("Mimic") and m.group(2) not in self.cur._mimic_ids:
+                    self.cur._mimic_ids.add(m.group(2))
+                    self.cur.mimics.append({"name": m.group(1), "salle": self.cur.salle()})
+            if "Vous avez ramassé" in line:
+                m = RE_LOOT.search(line)
+                if m and is_subli(m.group(2).strip()):
+                    self.cur.sublis.append({"name": m.group(2).strip(), "salle": self.cur.salle()})
                     return
             if RE_FIGHT_START.search(line):
                 if self.cur.fight_start:  # 2e client Wakfu ouvert : même combat écrit deux fois
@@ -384,16 +458,27 @@ class Tracker:
                                            "total": run.dur_total, "why": why})
             return
         st = self.stasis_of(meta["nom"])
+        cfg = self.suivi_of(meta["nom"])
+        stele = bool(cfg.get("stele"))
+        cible = subli_base(cfg.get("cible_stele"))
+        last = len(run.splits)
+        if cible and any(subli_base(x["name"]) == cible and x["salle"] >= last for x in run.sublis):
+            stele = True   # la sublimation de la stèle est tombée sur le boss : la stèle était active
+        pp = self.prospection_of()
         best = self.best(meta["nom"], st)
         is_record = best is None or run.combat_time < best["combat"]
         entry = {"date": run.start, "world": run.world, "combat": run.combat_time,
-                 "splits": list(run.splits), "total": run.dur_total, "record": is_record, "stasis": st}
+                 "splits": list(run.splits), "total": run.dur_total, "record": is_record, "stasis": st,
+                 "mimics": list(run.mimics), "sublis": list(run.sublis), "stele": stele, "pp": pp}
         self.history.setdefault(meta["nom"], []).append(entry)
         append_csv(RUNS_CSV, RUNS_HEADER,
                    [run.start.strftime("%Y-%m-%d"), run.start.strftime("%H:%M:%S"), meta["nom"], run.world,
                     meta.get("palier") or "", meta.get("type", ""), fmt(run.combat_time),
                     round(run.combat_time, 1), len(run.splits), int(run.dur_total),
-                    "|".join(f"{s:.1f}" for s in run.splits), "oui" if is_record else "", st or ""])
+                    "|".join(f"{s:.1f}" for s in run.splits), "oui" if is_record else "", st or "",
+                    "|".join(f"{x['name']}@{x['salle']}" for x in run.mimics),
+                    "|".join(f"{x['name']}@{x['salle']}" for x in run.sublis),
+                    "oui" if stele else "", pp])
         if self.on_run:
             self.on_run(meta["nom"], entry)
 
@@ -419,9 +504,23 @@ class Tracker:
                         "date": datetime.strptime(row["Date"] + " " + row["Début"], "%Y-%m-%d %H:%M:%S"),
                         "world": row["Monde ID"], "combat": float(row["Combat (s)"]), "splits": splits,
                         "total": float(row["Temps total (s)"]), "record": row["Record"] == "oui",
-                        "stasis": int(row.get("Stasis") or 0) or None})
+                        "stasis": int(row.get("Stasis") or 0) or None,
+                        "mimics": _parse_at(row.get("Mimics")), "sublis": _parse_at(row.get("Sublimations")),
+                        "stele": row.get("Stèle") == "oui", "pp": int(row.get("Prospection") or 0)})
                 except (KeyError, ValueError):
                     continue
+
+
+def _parse_at(txt):
+    out = []
+    for part in (txt or "").split("|"):
+        if "@" in part:
+            n, _, sl = part.rpartition("@")
+            try:
+                out.append({"name": n, "salle": int(sl)})
+            except ValueError:
+                pass
+    return out
 
 
 class LogFollower:
@@ -472,6 +571,8 @@ class Core:
             self.donjons[str(k)] = v if isinstance(v, dict) else {"nom": v, "palier": 0, "type": "Classique"}
         self.tracker = Tracker(self.donjons, load_json(APPRIS_FILE))
         self.tracker.stasis_of = self.stasis
+        self.tracker.suivi_of = self.suivi
+        self.tracker.prospection_of = self.prospection
         self.tracker.load_history()
         self.follower = LogFollower(self.log_path, self.tracker)
         self._learn_old_logs()
@@ -485,6 +586,59 @@ class Core:
             return max(1, min(10, int((load_json(REGLAGES_FILE).get("stasis") or {}).get(name, 1))))
         except (TypeError, ValueError):
             return 1
+
+    @staticmethod
+    def suivi(name):
+        d = load_json(REGLAGES_FILE).get("suivi")
+        return (d or {}).get(name) or {} if isinstance(d, dict) else {}
+
+    @staticmethod
+    def prospection():
+        try:
+            return max(0, int(load_json(REGLAGES_FILE).get("prospection") or 0))
+        except (TypeError, ValueError):
+            return 0
+
+    def suivi_stats(self, name):
+        """Mimics et sublimations d'un donjon, à partir des runs enregistrés."""
+        runs = self.tracker.history.get(name) or []
+        cfg = self.suivi(name)
+        cm, cs = subli_base(cfg.get("cible_mimic")), subli_base(cfg.get("cible_stele"))
+        types, last_m, mim_runs, mim_total = {}, [], 0, 0
+        got_m, since_m, since_m_runs = 0, 0, 0
+        for i, r in enumerate(runs):
+            ms = r.get("mimics") or []
+            if ms:
+                mim_runs += 1
+            for m in ms:
+                mim_total += 1
+                types[m["name"]] = types.get(m["name"], 0) + 1
+                hit = bool(cm) and any(subli_base(x["name"]) == cm and x["salle"] == m["salle"] for x in r.get("sublis") or [])
+                last_m.append({"date": f"{r['date']:%d/%m}", "run": i + 1, "name": m["name"], "salle": m["salle"], "hit": hit})
+                if hit:
+                    got_m += 1
+                    since_m = 0
+                else:
+                    since_m += 1
+            since_m_runs = 0 if (cm and any(subli_base(x["name"]) == cm for x in r.get("sublis") or []) and ms) else since_m_runs + 1
+        st_runs = [r for r in runs if r.get("stele")]
+        no_runs = [r for r in runs if not r.get("stele")]
+        hit_of = lambda r: bool(cs) and any(subli_base(x["name"]) == cs for x in r.get("sublis") or [])
+        st_hits = sum(1 for r in st_runs if hit_of(r))
+        no_hits = sum(1 for r in no_runs if hit_of(r))
+        mult = [1 + min(r.get("pp") or 0, 200) / 100 for r in st_runs]
+        base = (st_hits / len(st_runs)) / (sum(mult) / len(mult)) if st_runs and st_hits else None
+        hist = [{"date": f"{r['date']:%d/%m}", "run": i + 1, "name": x["name"], "stele": bool(r.get("stele"))}
+                for i, r in enumerate(runs) for x in (r.get("sublis") or [])]
+        pp = self.prospection()
+        return {"runs": len(runs), "cfg": {"stele": bool(cfg.get("stele")), "cible_mimic": cfg.get("cible_mimic") or "",
+                                           "cible_stele": cfg.get("cible_stele") or ""},
+                "mimics": {"total": mim_total, "runs": mim_runs, "types": sorted(types.items(), key=lambda kv: -kv[1]),
+                           "last": last_m[-4:][::-1], "got": got_m, "since": since_m if cm else None,
+                           "since_runs": since_m_runs if cm else None},
+                "stele": {"runs": len(st_runs), "hits": st_hits, "no_runs": len(no_runs), "no_hits": no_hits,
+                          "base": base, "obs": (st_hits / len(st_runs)) if st_runs else None},
+                "sublis": hist[-5:][::-1], "pp": pp, "mult": 1 + min(pp, 200) / 100}
 
     def _stats(self, name, stasis="tous"):
         runs = self.tracker.runs(name, stasis)
@@ -545,10 +699,13 @@ class Core:
                 rc = sum(rec[:i + 1]) if i < len(rec) else None
                 rows.append({"label": f"Combat {i + 1}", "delta": (cum - rc) if rc is not None else None, "cum": cum, "cur": False,
                              "dur": s, "sdelta": (s - rec[i]) if i < len(rec) else None})
+            msal = {m["salle"] for m in run.mimics}
+            for i, r_ in enumerate(rows):
+                r_["mimic"] = (i + 1) in msal
             live = run.live_combat(now)
             if run.fight_start:
                 k = len(run.splits)
-                rows.append({"label": f"Combat {k + 1}", "delta": None, "cum": None, "cur": True,
+                rows.append({"label": f"Combat {k + 1}", "delta": None, "cum": None, "cur": True, "mimic": (k + 1) in msal,
                              "dur": live - cum, "sdelta": (live - cum - rec[k]) if k < len(rec) else None})
             nxt = sum(rec[:len(run.splits) + 1]) if rec else None
             color = "#ffffff" if nxt is None else ("#4ade80" if live <= nxt else "#f87171")
@@ -572,9 +729,11 @@ class Core:
         e = self.last["entry"]
         if e and run and not run.splits and not run.fight_start:
             name, rows, cum = self.last["name"], [], 0.0
+            msal = {m["salle"] for m in e.get("mimics") or []}
             for i, s in enumerate(e["splits"]):
                 cum += s
-                rows.append({"label": f"Combat {i + 1}", "delta": None, "cum": cum, "cur": False, "dur": s, "sdelta": None})
+                rows.append({"label": f"Combat {i + 1}", "delta": None, "cum": cum, "cur": False, "dur": s, "sdelta": None,
+                             "mimic": (i + 1) in msal})
             st = e.get("stasis")
             prev = [r for r in t.runs(name, st) if r is not e]
             pbest = min((r["combat"] for r in prev), default=None)
@@ -583,7 +742,8 @@ class Core:
                     "chrono": e["combat"], "color": "#facc15" if e["record"] else "#ffffff", "fighting": False,
                     "state": f"{len(e['splits'])} COMBATS · {fmt(e['total'])} AU TOTAL", "splits": rows,
                     # le réglage affiché est celui du PROCHAIN run (sinon il revenait à la Stasis du run fini)
-                    "stats": self._stats(name, self.stasis(name)), "stasis": self.stasis(name)}
+                    "stats": self._stats(name, self.stasis(name)), "stasis": self.stasis(name),
+                    "mimics": e.get("mimics") or [], "sublis": e.get("sublis") or [], "stele": e.get("stele")}
         if unknown:
             rows, cum = [], 0.0
             for i, s in enumerate(run.splits):
@@ -607,7 +767,8 @@ class Core:
                         "runs": len(runs), "best": best["combat"] if best else None,
                         "avg": (sum(r["combat"] for r in runs) / len(runs)) if runs else None,
                         "last": [{"date": f"{r['date']:%d/%m %H:%M}", "n": len(r["splits"]), "t": r["combat"],
-                                  "rec": r is best} for r in runs[-5:][::-1]]})
+                                  "rec": r is best} for r in runs[-5:][::-1]],
+                        "suivi": self.suivi_stats(m["nom"]) if runs else None})
         return out
 
     def state(self):
@@ -667,6 +828,28 @@ class Api:
         st[str(name)] = v
         r["stasis"] = st
         save_json(REGLAGES_FILE, r)
+
+    def set_prospection(self, value):
+        try:
+            self._save(prospection=max(0, int(value)))
+        except (TypeError, ValueError):
+            pass
+
+    def set_suivi(self, name, key, value):
+        """Réglages de suivi d'un donjon : stele (bool), cible_mimic / cible_stele (nom de sublimation)."""
+        if key not in ("stele", "cible_mimic", "cible_stele"):
+            return
+        r = load_json(REGLAGES_FILE)
+        su = r.get("suivi") if isinstance(r.get("suivi"), dict) else {}
+        d = su.get(str(name)) or {}
+        d[key] = bool(value) if key == "stele" else subli_base(str(value or ""))
+        su[str(name)] = d
+        r["suivi"] = su
+        save_json(REGLAGES_FILE, r)
+
+    def sublis(self):
+        """Noms de sublimations (sans le niveau I/II/III) pour la recherche."""
+        return sorted({subli_base(n) for n in sublis_names()})
 
     def set_theme(self, name):
         self._save(theme=name)
@@ -851,6 +1034,8 @@ class Api:
         _t.sleep(1.5)
         self._apply_mini_look()
         self._check_update()
+        import threading
+        threading.Thread(target=update_sublis, daemon=True).start()
         while True:
             _t.sleep(0.5)
             try:
