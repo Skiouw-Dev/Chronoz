@@ -72,6 +72,8 @@ def subli_base(name):
 
 
 _SUBLIS = None
+# Les seules sublimations que peut donner un mimic (donné par le joueur)
+MIMIC_SUBLIS = ["Longueur I", "Longueur II", "Longueur III", "Influence I", "Influence II", "Influence III", "Réprobation II"]
 
 
 def sublis_names():
@@ -83,10 +85,7 @@ def sublis_names():
 
 
 def is_subli(name):
-    names = sublis_names()
-    if names:
-        return name in names
-    return False
+    return name in MIMIC_SUBLIS or name in sublis_names()
 
 
 def update_sublis():
@@ -603,7 +602,8 @@ class Core:
         """Mimics et sublimations d'un donjon, à partir des runs enregistrés."""
         runs = self.tracker.history.get(name) or []
         cfg = self.suivi(name)
-        cm, cs = subli_base(cfg.get("cible_mimic")), subli_base(cfg.get("cible_stele"))
+        cm, cs = cfg.get("cible_mimic") or "", subli_base(cfg.get("cible_stele"))
+        mhit = (lambda n: n in MIMIC_SUBLIS) if cm == "*" else (lambda n: n == cm)
         types, last_m, mim_runs, mim_total = {}, [], 0, 0
         got_m, since_m, since_m_runs = 0, 0, 0
         for i, r in enumerate(runs):
@@ -613,14 +613,14 @@ class Core:
             for m in ms:
                 mim_total += 1
                 types[m["name"]] = types.get(m["name"], 0) + 1
-                hit = bool(cm) and any(subli_base(x["name"]) == cm and x["salle"] == m["salle"] for x in r.get("sublis") or [])
+                hit = bool(cm) and any(mhit(x["name"]) and x["salle"] == m["salle"] for x in r.get("sublis") or [])
                 last_m.append({"date": f"{r['date']:%d/%m}", "run": i + 1, "name": m["name"], "salle": m["salle"], "hit": hit})
                 if hit:
                     got_m += 1
                     since_m = 0
                 else:
                     since_m += 1
-            since_m_runs = 0 if (cm and any(subli_base(x["name"]) == cm for x in r.get("sublis") or []) and ms) else since_m_runs + 1
+            since_m_runs = 0 if (cm and ms and any(mhit(x["name"]) for x in r.get("sublis") or [])) else since_m_runs + 1
         st_runs = [r for r in runs if r.get("stele")]
         no_runs = [r for r in runs if not r.get("stele")]
         hit_of = lambda r: bool(cs) and any(subli_base(x["name"]) == cs for x in r.get("sublis") or [])
@@ -842,10 +842,18 @@ class Api:
         r = load_json(REGLAGES_FILE)
         su = r.get("suivi") if isinstance(r.get("suivi"), dict) else {}
         d = su.get(str(name)) or {}
-        d[key] = bool(value) if key == "stele" else subli_base(str(value or ""))
+        if key == "stele":
+            d[key] = bool(value)
+        elif key == "cible_mimic":   # nom exact (Longueur II…) ou « * » pour les 7
+            d[key] = str(value or "") if (value in MIMIC_SUBLIS or value == "*") else ""
+        else:
+            d[key] = subli_base(str(value or ""))
         su[str(name)] = d
         r["suivi"] = su
         save_json(REGLAGES_FILE, r)
+
+    def mimic_sublis(self):
+        return MIMIC_SUBLIS
 
     def sublis(self):
         """Noms de sublimations (sans le niveau I/II/III) pour la recherche."""
