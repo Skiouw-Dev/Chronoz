@@ -56,6 +56,7 @@ RE_LEAVE = re.compile(r"on quitte le monde (\d+)\s*$")
 RE_SESSION = re.compile(r"Chargement de la configuration depuis le fichier")
 RE_FIGHT_START = re.compile(r"CREATION DU COMBAT")
 RE_FIGHT_END = re.compile(r"NetInFight Removed")
+RE_FIGHT_GO = re.compile(r"Unserializing effects for fighter")  # fin du placement : le vrai combat commence
 RE_XP = re.compile(r"\[Information \(combat\)\] .+ : \+[\d\s\u202f\xa0]+ points d'XP")  # présent seulement en cas de victoire
 RE_CENTER = re.compile(r"initialisé, centré sur \((-?\d+),(-?\d+)\)")
 RE_NATION = re.compile(r"Update de la satisfaction du protecteur")
@@ -189,6 +190,7 @@ class Run:
         self.won = []             # victoire (True/False) de chaque combat
         self.fight_won = False
         self.fight_start = None
+        self.placing = False      # phase de placement : le chrono ne tourne pas
         self.dur_total = 0.0
 
     @property
@@ -196,7 +198,7 @@ class Run:
         return sum(self.splits)
 
     def live_combat(self, now):
-        extra = (now - self.fight_start).total_seconds() if self.fight_start else 0.0
+        extra = (now - self.fight_start).total_seconds() if self.fight_start and not self.placing else 0.0
         return self.combat_time + max(0.0, extra)
 
 
@@ -285,10 +287,19 @@ class Tracker:
                     self.breeds.add(b.group(1))
                     return
             if RE_FIGHT_START.search(line):
+                if self.cur.fight_start:  # 2e client Wakfu ouvert : même combat écrit deux fois
+                    return
                 t = self.line_time(line, now)
                 if t:
                     self.cur.fight_start = t
+                    self.cur.placing = True
                     self.cur.fight_won = False
+                return
+            if self.cur.placing and RE_FIGHT_GO.search(line):
+                t = self.line_time(line, now)
+                if t:
+                    self.cur.fight_start = t
+                self.cur.placing = False
                 return
             if self.cur.fight_start and RE_XP.search(line):
                 self.cur.fight_won = True
@@ -299,6 +310,7 @@ class Tracker:
                     self.cur.splits.append(max(0.0, (t - self.cur.fight_start).total_seconds()))
                     self.cur.won.append(self.cur.fight_won)
                 self.cur.fight_start = None
+                self.cur.placing = False
                 return
         leave = RE_LEAVE.search(line)
         if not leave:
@@ -312,6 +324,7 @@ class Tracker:
                 self.cur.splits.append(max(0.0, (t - self.cur.fight_start).total_seconds()))
                 self.cur.won.append(False)
                 self.cur.fight_start = None
+                self.cur.placing = False
             self.cur.world = world
             self.cur.dur_total = (t - self.cur.start).total_seconds()
             if self.record:
@@ -533,7 +546,7 @@ class Core:
                     "name": name, "sub": (f"Run n°{len(t.history.get(name, [])) + 1} · palier {meta.get('palier') or '?'} · {meta.get('type')}"
                             + ("" if sure else " · à confirmer")),
                     "chrono": live, "color": color, "fighting": bool(run.fight_start),
-                    "state": "EN COMBAT" if run.fight_start else "HORS COMBAT · CHRONO EN PAUSE",
+                    "state": ("PLACEMENT · CHRONO EN ATTENTE" if run.placing else "EN COMBAT") if run.fight_start else "HORS COMBAT · CHRONO EN PAUSE",
                     "splits": rows, "stats": self._stats(name, st), "record_splits": rec, "stasis": st}
         f = self.last.get("fail")
         if f and run and not run.splits and not run.fight_start:
