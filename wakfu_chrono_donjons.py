@@ -88,6 +88,33 @@ def is_subli(name):
     return name in MIMIC_SUBLIS or name in sublis_names()
 
 
+def stele_sublis(name):
+    """Sublimations que donne la stèle de ce donjon : liste connue + celles apprises (tombées avec la stèle)."""
+    known = load_json(os.path.join(RES_DIR, "stele_sublis.json")).get(name) or []
+    learned = (load_json(REGLAGES_FILE).get("stele_appris") or {}).get(name) or []
+    out = []
+    for n in list(known) + list(learned):
+        if n not in out:
+            out.append(n)
+    return out
+
+
+def learn_stele_subli(name, base):
+    r = load_json(REGLAGES_FILE)
+    ap = r.get("stele_appris") if isinstance(r.get("stele_appris"), dict) else {}
+    lst = ap.get(name) or []
+    if base and base not in lst and base not in (load_json(os.path.join(RES_DIR, "stele_sublis.json")).get(name) or []):
+        lst.append(base)
+        ap[name] = lst
+        r["stele_appris"] = ap
+        save_json(REGLAGES_FILE, r)
+
+
+def subli_level(name):
+    m = RE_ROMAN.search(name or "")
+    return m.group(1) if m else ""
+
+
 def update_sublis():
     """Télécharge la liste des sublimations (objets de type 812) depuis les données publiques d'Ankama."""
     global _SUBLIS
@@ -459,10 +486,14 @@ class Tracker:
         st = self.stasis_of(meta["nom"])
         cfg = self.suivi_of(meta["nom"])
         stele = bool(cfg.get("stele"))
-        cible = subli_base(cfg.get("cible_stele"))
         last = len(run.splits)
-        if cible and any(subli_base(x["name"]) == cible and x["salle"] >= last for x in run.sublis):
-            stele = True   # la sublimation de la stèle est tombée sur le boss : la stèle était active
+        stl = set(stele_sublis(meta["nom"]))
+        boss = [x for x in run.sublis if x["salle"] >= last and x["name"] not in MIMIC_SUBLIS]
+        if any(subli_base(x["name"]) in stl for x in boss):
+            stele = True   # une sublimation de la stèle est tombée sur le boss : la stèle était active
+        if stele:
+            for x in boss:   # sublimation tombée sur le boss avec la stèle : on l'ajoute à la liste du donjon
+                learn_stele_subli(meta["nom"], subli_base(x["name"]))
         pp = self.prospection_of()
         best = self.best(meta["nom"], st)
         is_record = best is None or run.combat_time < best["combat"]
@@ -621,23 +652,28 @@ class Core:
                 else:
                     since_m += 1
             since_m_runs = 0 if (cm and ms and any(mhit(x["name"]) for x in r.get("sublis") or [])) else since_m_runs + 1
+        niv = cfg.get("niv_stele") or ""
         st_runs = [r for r in runs if r.get("stele")]
-        no_runs = [r for r in runs if not r.get("stele")]
-        hit_of = lambda r: bool(cs) and any(subli_base(x["name"]) == cs for x in r.get("sublis") or [])
+        hit_of = lambda r: bool(cs) and any(subli_base(x["name"]) == cs and (not niv or subli_level(x["name"]) == niv)
+                                            for x in r.get("sublis") or [] if x["name"] not in MIMIC_SUBLIS)
         st_hits = sum(1 for r in st_runs if hit_of(r))
-        no_hits = sum(1 for r in no_runs if hit_of(r))
+        since = 0
+        for r in st_runs:
+            since = 0 if hit_of(r) else since + 1
         mult = [1 + min(r.get("pp") or 0, 200) / 100 for r in st_runs]
         base = (st_hits / len(st_runs)) / (sum(mult) / len(mult)) if st_runs and st_hits else None
         hist = [{"date": f"{r['date']:%d/%m}", "run": i + 1, "name": x["name"], "stele": bool(r.get("stele"))}
-                for i, r in enumerate(runs) for x in (r.get("sublis") or [])]
+                for i, r in enumerate(runs) for x in (r.get("sublis") or []) if x["name"] not in MIMIC_SUBLIS]
         pp = self.prospection()
         return {"runs": len(runs), "cfg": {"stele": bool(cfg.get("stele")), "cible_mimic": cfg.get("cible_mimic") or "",
-                                           "cible_stele": cfg.get("cible_stele") or ""},
+                                           "cible_stele": cfg.get("cible_stele") or "",
+                                           "niv_stele": cfg.get("niv_stele") or ""},
                 "mimics": {"total": mim_total, "runs": mim_runs, "types": sorted(types.items(), key=lambda kv: -kv[1]),
                            "last": last_m[-4:][::-1], "got": got_m, "since": since_m if cm else None,
                            "since_runs": since_m_runs if cm else None},
-                "stele": {"runs": len(st_runs), "hits": st_hits, "no_runs": len(no_runs), "no_hits": no_hits,
-                          "base": base, "obs": (st_hits / len(st_runs)) if st_runs else None},
+                "stele": {"runs": len(st_runs), "hits": st_hits, "since": since if cs else None,
+                          "base": base, "obs": (st_hits / len(st_runs)) if st_runs else None,
+                          "liste": stele_sublis(name)},
                 "sublis": hist[-5:][::-1], "pp": pp, "mult": 1 + min(pp, 200) / 100}
 
     def _stats(self, name, stasis="tous"):
@@ -837,7 +873,7 @@ class Api:
 
     def set_suivi(self, name, key, value):
         """Réglages de suivi d'un donjon : stele (bool), cible_mimic / cible_stele (nom de sublimation)."""
-        if key not in ("stele", "cible_mimic", "cible_stele"):
+        if key not in ("stele", "cible_mimic", "cible_stele", "niv_stele"):
             return
         r = load_json(REGLAGES_FILE)
         su = r.get("suivi") if isinstance(r.get("suivi"), dict) else {}
@@ -846,6 +882,8 @@ class Api:
             d[key] = bool(value)
         elif key == "cible_mimic":   # nom exact (Longueur II…) ou « * » pour les 7
             d[key] = str(value or "") if (value in MIMIC_SUBLIS or value == "*") else ""
+        elif key == "niv_stele":
+            d[key] = value if value in ("I", "II", "III") else ""
         else:
             d[key] = subli_base(str(value or ""))
         su[str(name)] = d

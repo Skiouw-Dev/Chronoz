@@ -249,7 +249,7 @@ body:not(.bonta) #loot .s b{color:#e7b84a}
 </div>
 
 <script>
-let lastLootKey='', suTab={};
+let lastLootKey='', suTab={}, suAdd={};
 let S=null, cur='live', fPal=null, fTyp=null, sel=null, lastSplitsKey='', lastListSig='';
 const $=id=>document.getElementById(id);
 function fmt(s){s=Math.max(0,s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
@@ -360,7 +360,7 @@ const MIMIC_SUBLIS=['Longueur I','Longueur II','Longueur III','Influence I','Inf
 const pct=x=>x==null?'—':(Math.round(x*1000)/10).toString().replace('.',',')+' %';
 function suivi(d){
   const u=d.suivi;if(!u)return '';const t=suTab[d.name]||'m', N=JSON.stringify(d.name);
-  let h=`<div class="sep" style="margin:8px 0 0"></div><div class="su-tabs"><button class="m${t==='m'?' on':''}" onclick='suTab[${N}]="m";drawList()'>🎁 Mimics</button><button class="s${t==='s'?' on':''}" onclick='suTab[${N}]="s";drawList()'>📜 Sublimations</button></div>`;
+  let h=`<div class="sep" style="margin:8px 0 0"></div><div class="su-tabs"><button class="m${t==='m'?' on':''}" onclick='suTab[${N}]="m";drawList()'>🎁 Mimics</button><button class="s${t==='s'?' on':''}" onclick='suTab[${N}]="s";drawList()'>◆ Stèle</button></div>`;
   if(t==='m'){const M=u.mimics;
     h+=`<div class="su-lbl">SUBLIMATION VISÉE SUR LES MIMICS</div><select class="su-in m" onchange='setSu(${N},"cible_mimic",this.value)'><option value="">— choisir —</option><option value="*" ${u.cfg.cible_mimic==='*'?'selected':''}>Les 7 sublimations de mimic</option>${MIMIC_SUBLIS.map(n=>`<option ${u.cfg.cible_mimic===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
     h+=`<div class="su-grid"><div><div class="k">MIMICS VUS</div><div class="v" style="color:#4fd1c5">${M.total}</div><div class="x">${M.runs} run(s) sur ${u.runs}</div></div>`+
@@ -369,15 +369,21 @@ function suivi(d){
     if(M.types.length)h+='<div class="sec" style="padding:2px 0">PAR TYPE DE MIMIC</div>'+M.types.map(([n,c])=>`<div class="su-row"><span>${esc(n)}</span><span style="color:#4fd1c5">${c}</span></div>`).join('');
     if(M.last.length)h+='<div class="sec" style="padding:4px 0 2px">DERNIERS MIMICS</div>'+M.last.map(m=>`<div class="su-row"><span>${esc(m.name)} · salle ${m.salle}</span><span class="d">${m.hit?'📜 ':''}${m.date} · run ${m.run}</span></div>`).join('');
     h+='<div class="su-note">Mimics détectés tout seuls · tu choisis la sublimation chassée.</div>';
-  }else{const T=u.stele;
+  }else{const T=u.stele, L=T.liste||[], cur=u.cfg.cible_stele, inL=!cur||L.includes(cur);
     h+=`<div class="su-tog"><label><input type="checkbox" ${u.cfg.stele?'checked':''} onchange='setSu(${N},"stele",this.checked)'>◆ Stèle active</label><span class="d" style="color:var(--dim)">Prospection ${u.pp} (×${String(u.mult).replace('.',',')})</span></div>`;
-    h+=`<div class="su-lbl">SUBLIMATION CHOISIE SUR LA STÈLE</div><input class="su-in s" list="sublist" placeholder="🔍 Rechercher une sublimation…" value="${esc(u.cfg.cible_stele)}" onchange='setSu(${N},"cible_stele",this.value)'>`;
-    h+=`<div class="su-grid"><div><div class="k">OBTENUE</div><div class="v" style="color:#e7b84a">${u.cfg.cible_stele?(T.hits+T.no_hits)+' fois':'—'}</div></div>`+
-       `<div><div class="k">AVEC STÈLE</div><div class="v" style="color:#b18cff">${T.hits} / ${T.runs}</div><div class="x">${pct(T.obs)}</div></div>`+
-       `<div><div class="k">SANS STÈLE</div><div class="v">${T.no_hits} / ${T.no_runs}</div></div></div>`;
-    if(T.base!=null)h+=`<div class="su-row"><span>Taux de base (sans prospection)</span><span style="color:#b18cff">${pct(T.base)}</span></div>`;
+    h+=`<div class="su-lbl">SUBLIMATION VISÉE SUR LA STÈLE</div><div style="display:flex;gap:5px">`+
+       `<select class="su-in s" style="flex:1" onchange='if(this.value==="+"){suAdd[${N}]=1;drawList()}else setSu(${N},"cible_stele",this.value)'>`+
+       `<option value="">— choisir —</option>${L.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}${!inL?`<option selected>${esc(cur)}</option>`:''}<option value="+">＋ Autre sublimation…</option></select>`+
+       `<select class="su-in s" style="width:74px" onchange='setSu(${N},"niv_stele",this.value)'>${[['','Tous'],['I','I'],['II','II'],['III','III']].map(([v,l])=>`<option value="${v}" ${u.cfg.niv_stele===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
+    if(suAdd[d.name])h+=`<input class="su-in s" style="margin-top:4px" list="sublist" placeholder="🔍 Nom de la sublimation, puis Entrée" onchange='suAdd[${N}]=0;setSu(${N},"cible_stele",this.value)'>`;
+    if(!L.length)h+='<div class="su-note" style="margin-top:4px">Liste de la stèle inconnue pour ce donjon : elle se remplit toute seule quand une sublimation tombe avec la stèle, ou choisis « Autre ».</div>';
+    const tgt=cur?esc(cur)+(u.cfg.niv_stele?' '+u.cfg.niv_stele:''):'';
+    h+=`<div class="su-grid"><div><div class="k">RUNS AVEC STÈLE</div><div class="v" style="color:#b18cff">${T.runs}</div><div class="x">sur ${u.runs}</div></div>`+
+       `<div><div class="k">OBTENUE</div><div class="v" style="color:#e7b84a">${cur?T.hits+' fois':'—'}</div><div class="x">${cur?pct(T.obs)+' des runs':'choisis-la'}</div></div>`+
+       `<div><div class="k">DEPUIS</div><div class="v" style="color:var(--bad)">${T.since==null?'—':T.since+' run'+(T.since>1?'s':'')}</div><div class="x">avec stèle</div></div></div>`;
+    if(T.base!=null)h+=`<div class="su-row"><span>Taux de base de ${tgt} (sans prospection)</span><span style="color:#b18cff">${pct(T.base)}</span></div>`;
     if(u.sublis.length)h+='<div class="sec" style="padding:4px 0 2px">DERNIÈRES SUBLIMATIONS</div>'+u.sublis.map(x=>`<div class="su-row"><span>📜 ${esc(x.name)}</span><span class="d">${x.stele?'stèle · ':''}${x.date} · run ${x.run}</span></div>`).join('');
-    h+='<div class="su-note">La stèle se coche toute seule pour un run si sa sublimation tombe sur le boss.</div>';
+    h+='<div class="su-note">Seuls les runs avec la stèle comptent. Elle se coche toute seule si une de ses sublimations tombe sur le boss.</div>';
   }
   return h}
 async function setSu(name,key,val){await pywebview.api.set_suivi(name,key,val);S=await pywebview.api.state();drawList()}

@@ -33,7 +33,7 @@ if errorlevel 1 (
 
 echo [3/4] Compilation de Chronoz.exe (1 a 3 minutes)...
 %PY% -m PyInstaller --noconfirm --onefile --noconsole --name Chronoz --icon chronoz.ico ^
-  --add-data "ui_speedrun.html;." --add-data "ui_mini.html;." --add-data "version.txt;." --add-data "donjons.json;." --add-data "chronoz.ico;." ^
+  --add-data "ui_speedrun.html;." --add-data "ui_mini.html;." --add-data "version.txt;." --add-data "donjons.json;." --add-data "stele_sublis.json;." --add-data "chronoz.ico;." ^
   --collect-all webview --collect-all clr_loader --collect-all pythonnet --hidden-import clr ^
   wakfu_chrono_donjons.py
 if not exist dist\Chronoz.exe (
