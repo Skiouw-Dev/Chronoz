@@ -665,7 +665,11 @@ class Core:
         hist = [{"date": f"{r['date']:%d/%m}", "run": i + 1, "name": x["name"], "stele": bool(r.get("stele"))}
                 for i, r in enumerate(runs) for x in (r.get("sublis") or []) if x["name"] not in MIMIC_SUBLIS]
         pp = self.prospection()
-        return {"runs": len(runs), "cfg": {"stele": bool(cfg.get("stele")), "cible_mimic": cfg.get("cible_mimic") or "",
+        try:
+            persos = max(1, min(6, int(load_json(REGLAGES_FILE).get("persos") or 6)))
+        except (TypeError, ValueError):
+            persos = 6
+        return {"persos": persos, "runs": len(runs), "cfg": {"stele": bool(cfg.get("stele")), "cible_mimic": cfg.get("cible_mimic") or "",
                                            "cible_stele": cfg.get("cible_stele") or "",
                                            "niv_stele": cfg.get("niv_stele") or "",
                                            "pct_mimic": cfg.get("pct_mimic") or 0, "pct_stele": cfg.get("pct_stele") or 0},
@@ -865,6 +869,12 @@ class Api:
         st[str(name)] = v
         r["stasis"] = st
         save_json(REGLAGES_FILE, r)
+
+    def set_persos(self, value):
+        try:
+            self._save(persos=max(1, min(6, int(value))))
+        except (TypeError, ValueError):
+            pass
 
     def set_prospection(self, value):
         try:
