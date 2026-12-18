@@ -667,7 +667,8 @@ class Core:
         pp = self.prospection()
         return {"runs": len(runs), "cfg": {"stele": bool(cfg.get("stele")), "cible_mimic": cfg.get("cible_mimic") or "",
                                            "cible_stele": cfg.get("cible_stele") or "",
-                                           "niv_stele": cfg.get("niv_stele") or ""},
+                                           "niv_stele": cfg.get("niv_stele") or "",
+                                           "pct_mimic": cfg.get("pct_mimic") or 0, "pct_stele": cfg.get("pct_stele") or 0},
                 "mimics": {"total": mim_total, "runs": mim_runs, "types": sorted(types.items(), key=lambda kv: -kv[1]),
                            "last": last_m[-4:][::-1], "got": got_m, "since": since_m if cm else None,
                            "since_runs": since_m_runs if cm else None},
@@ -873,7 +874,7 @@ class Api:
 
     def set_suivi(self, name, key, value):
         """Réglages de suivi d'un donjon : stele (bool), cible_mimic / cible_stele (nom de sublimation)."""
-        if key not in ("stele", "cible_mimic", "cible_stele", "niv_stele"):
+        if key not in ("stele", "cible_mimic", "cible_stele", "niv_stele", "pct_mimic", "pct_stele"):
             return
         r = load_json(REGLAGES_FILE)
         su = r.get("suivi") if isinstance(r.get("suivi"), dict) else {}
@@ -882,6 +883,12 @@ class Api:
             d[key] = bool(value)
         elif key == "cible_mimic":   # nom exact (Longueur II…) ou « * » pour les 7
             d[key] = str(value or "") if (value in MIMIC_SUBLIS or value == "*") else ""
+        elif key in ("pct_mimic", "pct_stele"):   # % de drop affiché en jeu (théorique)
+            try:
+                v = float(str(value).replace(",", ".").replace("%", "").strip())
+                d[key] = v if 0 < v <= 100 else 0
+            except ValueError:
+                d[key] = 0
         elif key == "niv_stele":
             d[key] = value if value in ("I", "II", "III") else ""
         else:

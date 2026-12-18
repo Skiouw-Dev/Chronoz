@@ -368,6 +368,7 @@ function suivi(d){
        `<div><div class="k">DEPUIS</div><div class="v" style="color:var(--bad)">${M.since==null?'—':M.since+' mimic'+(M.since>1?'s':'')}</div><div class="x">${M.since_runs==null?'':M.since_runs+' runs'}</div></div></div>`;
     if(M.types.length)h+='<div class="sec" style="padding:2px 0">PAR TYPE DE MIMIC</div>'+M.types.map(([n,c])=>`<div class="su-row"><span>${esc(n)}</span><span style="color:#4fd1c5">${c}</span></div>`).join('');
     if(M.last.length)h+='<div class="sec" style="padding:4px 0 2px">DERNIERS MIMICS</div>'+M.last.map(m=>`<div class="su-row"><span>${esc(m.name)} · salle ${m.salle}</span><span class="d">${m.hit?'📜 ':''}${m.date} · run ${m.run}</span></div>`).join('');
+    if(u.cfg.cible_mimic)h+=theo(u.cfg.pct_mimic,u.mult,M.since,'mimic',N,'pct_mimic');
     h+='<div class="su-note">Mimics détectés tout seuls · tu choisis la sublimation chassée.</div>';
   }else{const T=u.stele, L=T.liste||[], cur=u.cfg.cible_stele, inL=!cur||L.includes(cur);
     h+=`<div class="su-tog"><label><input type="checkbox" ${u.cfg.stele?'checked':''} onchange='setSu(${N},"stele",this.checked)'>◆ Stèle active</label><span class="d" style="color:var(--dim)">Prospection ${u.pp} (×${String(u.mult).replace('.',',')})</span></div>`;
@@ -383,8 +384,20 @@ function suivi(d){
        `<div><div class="k">DEPUIS</div><div class="v" style="color:var(--bad)">${T.since==null?'—':T.since+' run'+(T.since>1?'s':'')}</div><div class="x">avec stèle</div></div></div>`;
     if(T.base!=null)h+=`<div class="su-row"><span>Taux de base de ${tgt} (sans prospection)</span><span style="color:#b18cff">${pct(T.base)}</span></div>`;
     if(u.sublis.length)h+='<div class="sec" style="padding:4px 0 2px">DERNIÈRES SUBLIMATIONS</div>'+u.sublis.map(x=>`<div class="su-row"><span>📜 ${esc(x.name)}</span><span class="d">${x.stele?'stèle · ':''}${x.date} · run ${x.run}</span></div>`).join('');
+    if(cur)h+=theo(u.cfg.pct_stele,u.mult,T.since,'run',N,'pct_stele');
     h+='<div class="su-note">Seuls les runs avec la stèle comptent. Elle se coche toute seule si une de ses sublimations tombe sur le boss.</div>';
   }
+  return h}
+// Chance théorique : p par essai (mimic ou run avec stèle) = % affiché × prospection (plafond 200)
+function theo(pctJeu,mult,n,unit,N,key){
+  const inp=`<div class="su-row" style="align-items:center"><span>% de drop affiché en jeu</span><span><input type="text" inputmode="decimal" value="${pctJeu?String(pctJeu).replace('.',','):''}" placeholder="ex. 0,5" style="width:52px;text-align:right;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:1px 4px;font:inherit" onchange='setSu(${N},"${key}",this.value)'> %</span></div>`;
+  if(!pctJeu)return '<div class="sec" style="padding:4px 0 2px">THÉORIQUE</div>'+inp;
+  const p=Math.min(1,pctJeu/100*mult), at=k=>1-Math.pow(1-p,k), need=q=>p>=1?1:Math.ceil(Math.log(1-q)/Math.log(1-p));
+  let h='<div class="sec" style="padding:4px 0 2px">THÉORIQUE</div>'+inp+
+    `<div class="su-row"><span>Chance par ${unit} (×${String(mult).replace('.',',')} prospection)</span><span>${pct(p)}</span></div>`;
+  if(n!=null)h+=`<div class="su-row"><span>Après tes ${n} ${unit}s sans l'avoir</span><span style="color:${at(n)>.5?'var(--bad)':'var(--txt)'}">${pct(at(n))} de l'avoir eue</span></div>`;
+  h+=`<div style="display:flex;gap:4px;margin:3px 0">${[10,25,50,100].map(k=>`<div style="flex:1;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 0"><div style="font-size:9px;color:var(--dim)">${k} ${unit}s</div><div style="font-size:12px;font-weight:700">${pct(at(k))}</div></div>`).join('')}</div>`;
+  h+=`<div class="su-row"><span>Pour 50 % / 90 % de chance</span><span>${need(.5)} / ${need(.9)} ${unit}s</span></div>`;
   return h}
 async function setSu(name,key,val){await pywebview.api.set_suivi(name,key,val);S=await pywebview.api.state();drawList()}
 async function loadSublis(){try{const l=await pywebview.api.sublis();if(!l.length){setTimeout(loadSublis,15000);return}
