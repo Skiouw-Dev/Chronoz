@@ -310,7 +310,7 @@ const TYPE_LABEL={'Classique':'Classique 6 joueurs','3 joueurs':'Trio 3 joueurs'
 const tl=t=>TYPE_LABEL[t]||t;
 let nav=[], fwd=[]; // nav: [palier] -> [palier,type] -> [palier,type,nom] ; fwd: où la flèche → ramène
 function back(){if(cur=='list'&&nav.length){go(nav.slice(0,-1));return true}return false}
-document.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='Backspace')&&back())e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&back())e.preventDefault()});
 document.addEventListener('mouseup',e=>{if(e.button===3&&back())e.preventDefault();if(e.button===4&&forward())e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.altKey&&e.key==='ArrowRight'&&forward())e.preventDefault();if(e.altKey&&e.key==='ArrowLeft'&&back())e.preventDefault()});
 document.addEventListener('contextmenu',e=>{if(cur=='list'){e.preventDefault();back()}});
